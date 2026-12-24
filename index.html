@@ -1,0 +1,3465 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fbf8ef">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+  <title>Simmerquay · Dinner planner</title>
+  <style>:root {
+  --ink: #172945;
+  --text: #43536b;
+  --muted: #647086;
+  --blue: #224fce;
+  --page: #faf8f0;
+  --paper: #fffefa;
+  --hair: #dfded4;
+  --rule: #e7e5dc;
+  --serif: Georgia, "Times New Roman", serif;
+  --sans: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --gutter: clamp(24px, 4.65vw, 72px);
+  --radius: 22px;
+  color: var(--ink);
+  background: var(--page);
+  font: 16px/1.35 var(--sans);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+* { box-sizing: border-box }
+body, h1, h2, h3, ol { margin: 0 }
+body { padding-bottom: 36px }
+button, input { color: inherit; background: none; border: 0; padding: 0; font: inherit; font-variant-numeric: tabular-nums }
+button { cursor: pointer; touch-action: manipulation; transition: background .16s, color .16s, border-color .16s }
+button:active { transform: translateY(1px) }
+button:focus-visible, .minutes:focus-within, .time-field:focus-within { outline: 3px solid #3968e4; outline-offset: 3px }
+input { outline: none; border-radius: 0; min-width: 0 }
+input::selection { color: white; background: #193476 }
+.icons, .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; white-space: nowrap; clip-path: inset(50%) }
+.icon { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linejoin: round; stroke-linecap: round; flex-shrink: 0 }
+.wrap { width: min(1216px, 100% - var(--gutter) * 2); margin: 0 auto }
+.masthead { border-bottom: 1px solid var(--hair) }
+.mast-inner, .brand, .reset, .facts, .facts > span, .adjust, .time-field, .minutes, .dish-info, .serve-flag { display: flex; align-items: center }
+.mast-inner { height: clamp(76px, 8.5vh, 98px); justify-content: space-between }
+.brand { font: bold 33px/1 var(--serif); letter-spacing: -.06em; gap: 9px }
+.mark { color: var(--blue); width: 49px; height: 49px }
+.reset { min-height: 41px; padding: 0 16px; border: 1px solid #d5d6ce; border-radius: 30px; gap: 9px; font-size: 15px; font-weight: 600 }
+.reset .icon { width: 17px; height: 17px }
+.reset:hover, .adjust button:hover, .minutes:hover { background: #f0f4ff; color: var(--blue); border-color: #9db1df }
+
+.intro { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: clamp(28px, 3.5vh, 52px) 0 }
+h1, h2 { font-family: var(--serif) }
+h1 { font-size: clamp(48px, 6.1vw, 80px); letter-spacing: -.057em; line-height: 1.07; font-weight: 400 }
+.facts { gap: 17px; margin: 18px 0 0 3px; color: var(--text); font-size: 18px; font-weight: 500 }
+.facts > span { gap: 8px }
+.facts > span + span::before { content: ''; width: 4px; height: 4px; border-radius: 100%; margin-right: 9px; background: #a4a8ae }
+.facts .icon { width: 22px; height: 22px; color: var(--blue) }
+.cocotte { color: #143fa9; width: min(20.5vw, 24vh, 252px); margin-right: 1.5%; overflow: visible }
+.target { text-align: center; position: relative; flex-shrink: 0 }
+#target-label { font-weight: 650; font-size: 18px; letter-spacing: -.015em }
+.adjust { margin-top: 11px; gap: 9px }
+.adjust button {
+  min-width: 61px; height: 53px; padding: 0 6px; border: 1px solid #c7cee0;
+  color: var(--blue); border-radius: 13px; font-size: 21px; font-weight: 650; letter-spacing: -.04em;
+  background: var(--paper);
+}
+.time-field {
+  cursor: text; justify-content: center; gap: 9px; padding: 0 16px 2px 18px; height: 68px;
+  color: white; background: var(--blue); border-radius: 16px; box-shadow: inset 0 -2px 1px #0f308433;
+}
+.time-field:hover { background: #193fb8 }
+.time-field .icon { width: 17px; height: 17px; opacity: .8 }
+#serve-time { font-size: 38px; width: 4.6ch; text-align: center; font-weight: 650; letter-spacing: -.045em; height: 100% }
+#time-error { position: absolute; top: 100%; left: 0; width: 100%; font-size: 14px; color: #9f321b; font-weight: 600; margin-top: 4px }
+
+[data-dish="potatoes"] { --color: #ffbf3e; --dark: #a06406 }
+[data-dish="beans"] { --color: #59b67d; --dark: #246645 }
+[data-dish="salmon"] { --color: #ff826d; --dark: #af412e }
+[data-dish="dinner"] { --color: var(--blue) }
+.timeline {
+  --pad: clamp(23px, 2.85vw, 40px);
+  --label: clamp(288px, 26.4vw, 316px);
+  --right: 21px;
+  background: var(--paper);
+  border: 1px solid var(--hair);
+  border-radius: var(--radius);
+  box-shadow: 0 5px 12px #634a1c04, 0 2px 3px #533c1f04;
+  padding: 0 var(--pad) 24px;
+}
+.chart-head, .dish { display: grid; grid-template-columns: var(--label) minmax(0, 1fr); padding-right: var(--right) }
+.chart-head { align-items: end; padding-top: 26px }
+h2 { font-size: 31px; letter-spacing: -.04em; line-height: 1.16 }
+.chart-head h2 { padding-bottom: 26px }
+.axis { position: relative; height: 84px }
+.serve-flag {
+  position: absolute; left: var(--target); top: 0; transform: translateX(-50%); gap: 7px;
+  background: var(--blue); color: #fff; padding: 7px 13px; border-radius: 10px;
+  font-size: 15px; font-weight: 650; line-height: 1.2; white-space: nowrap;
+}
+.serve-flag::after { content: ""; position: absolute; background: inherit; left: 50%; bottom: -4px; width: 10px; height: 10px; transform: translateX(-50%) rotate(45deg); border-radius: 2px }
+.serve-flag .icon { width: 18px; height: 18px }
+.end .serve-flag { transform: translateX(calc(-100% + 33px)) }
+.end .serve-flag::after { left: calc(100% - 33px) }
+#ticks { position: absolute; inset: auto 0 0; height: 38px }
+.tick { position: absolute; height: 100%; top: 0; font-size: 15px; font-weight: 600; color: var(--muted) }
+.tick span { position: absolute; transform: translateX(-50%) }
+.tick sup { font-size: 10px; line-height: 1; position: absolute; left: calc(100% + 1px); top: 0 }
+.tick::after, .tick::before { content: ""; position: absolute; bottom: 0; height: 10px; left: -.5px; width: 1px; background: #a7afba }
+.tick:not(:last-child)::before { height: 5px; background: #c8cbd0; left: calc(100cqw / 18); box-shadow: calc(100cqw / 18) 0 #c8cbd0 }
+.axis { container-type: inline-size }
+.tick.at-target { color: var(--blue); font-weight: 750 }
+.tracks { border-top: 1px solid var(--hair); position: relative }
+.tracks::before, .guide { position: absolute; inset: 0 var(--right) 0 var(--label); pointer-events: none }
+.tracks::before {
+  content: "";
+  background:
+    repeating-linear-gradient(to right, #e1e4e6 0 1px, transparent 1px calc(100% / 6)),
+    linear-gradient(to left, #e1e4e6 0 1px, transparent 1px);
+  mask-image: repeating-linear-gradient(#000 0 5px, transparent 5px 9px);
+}
+.guide { z-index: 1 }
+.guide::before, .guide::after { content: ""; background: var(--blue); position: absolute; left: var(--target); transform: translateX(-50%) }
+.guide::before { width: 3px; top: -11px; bottom: 0 }
+.guide::after { width: 11px; height: 11px; border-radius: 50%; bottom: -5px }
+.dish { position: relative; min-height: clamp(102px, 12.4vh, 144px) }
+.dish + .dish { border-top: 1px solid var(--rule) }
+.dish-info { gap: clamp(12px, 1.45vw, 21px) }
+.ingredient { width: clamp(68px, 7.5vw, 94px); flex-shrink: 0 }
+h3 { font-size: clamp(18px, 1.88vw, 22px); font-weight: 650; line-height: 1.2; letter-spacing: -.026em }
+.minutes {
+  width: fit-content; min-height: 36px; border-radius: 9px; padding: 0 10px; gap: 5px;
+  margin-top: 10px; cursor: text; border: 1px solid #d7dadb; color: var(--text);
+  font-size: 16px; line-height: 1; background: #fff;
+}
+.minutes input { color: var(--ink); width: 2.1ch; height: 34px; font-weight: 650; appearance: textfield }
+.minutes input::-webkit-inner-spin-button, .minutes input::-webkit-outer-spin-button { appearance: none; margin: 0 }
+.minutes:has(input:invalid) { outline: 2px solid #c94b34 }
+.minutes .icon { width: 14px; height: 14px; margin-left: 5px; color: var(--muted) }
+.lane { position: relative; display: flex; align-items: center }
+.bar {
+  position: absolute; right: calc(100% - var(--target)); width: var(--length); min-width: 5px; height: 38%;
+  max-height: 53px; border-radius: 12px 0 0 12px; background: var(--color); overflow: hidden;
+}
+.bar::before { content: ""; width: 10px; height: 10px; border-radius: 100%; position: absolute; top: calc(50% - 5px); left: 13px; background: var(--paper) }
+.start { position: absolute; left: var(--begin); transform: translateX(calc(-100% - 13px)); z-index: 1; font-size: 20px; letter-spacing: -.028em; font-weight: 650 }
+.start time { background: var(--paper); box-shadow: -2px 0 var(--paper), 2px 0 var(--paper) }
+.previous { font-size: 12px; font-weight: 600; color: var(--text); display: block; white-space: nowrap; letter-spacing: 0 }
+.start .previous { position: absolute; right: 0; background: var(--paper) }
+.inside .start { transform: translateX(14px) }
+.inside .start time { background: none; box-shadow: none }
+.inside .bar::before { display: none }
+.inside .previous { left: 0; right: auto; top: calc(100% + 14px) }
+
+.sequence { margin-top: clamp(27px, 3.8vh, 48px); padding: 0 5px }
+.sequence h2 { font-size: 29px }
+#order { list-style: none; display: flex; padding: 0; align-items: flex-start; margin-top: 23px }
+#order li { display: flex; align-items: flex-start; flex: 1 1 0; gap: clamp(12px, 2vw, 44px); padding-right: clamp(12px, 2vw, 44px) }
+#order li:last-child { padding: 0; flex: 0 0 auto }
+.milestone { position: relative; padding-left: 26px; display: grid; gap: 4px }
+.milestone::before { content: ""; position: absolute; left: 0; top: 10px; width: 14px; height: 14px; background: var(--color); border-radius: 50% }
+.when { font-size: 25px; line-height: 1.3; font-weight: 650; letter-spacing: -.04em }
+.what { color: var(--text); font-weight: 500; font-size: 17px; white-space: nowrap }
+.gap { flex: 1; display: grid; text-align: center; min-width: 47px; font-size: 14px; font-weight: 500; color: #58667c; gap: 8px; padding-top: 3px }
+.gap span { position: relative; height: 1px; background: #a9afb8 }
+.gap span::after { content: ""; position: absolute; width: 8px; height: 8px; right: 0; top: -4px; transform: rotate(45deg); border: solid #939ba9; border-width: 1px 1px 0 0 }
+
+@media (min-width: 801px) and (max-height: 900px) {
+  .mast-inner { height: 70px }
+  .intro { padding: 22px 0 }
+  h1 { font-size: clamp(44px, 5.4vw, 65px) }
+  .facts { margin-top: 10px; font-size: 16px }
+  .cocotte { width: min(19vw, 177px) }
+  .chart-head { padding-top: 17px }
+  .axis { height: 79px }
+  .timeline { padding-bottom: 18px }
+  .dish { min-height: clamp(94px, 11.6vh, 104px) }
+  .minutes { margin-top: 5px }
+  .sequence { margin-top: 22px }
+  #order { margin-top: 12px }
+}
+@media (max-width: 1030px) {
+  :root { --gutter: 3.6vw }
+  .cocotte { margin: 0; width: 17vw }
+  .adjust { gap: 7px }
+  .adjust button { min-width: 52px }
+  .time-field { padding-inline: 12px; height: 61px }
+  #serve-time { font-size: 33px }
+  .timeline { --label: 248px; --right: 19px }
+  .ingredient { width: 61px }
+  h2 { font-size: 26px }
+  h3 { font-size: 17px }
+  .start { font-size: 17px; transform: translateX(calc(-100% - 9px)) }
+  .tick { font-size: 14px }
+  #order li { gap: 14px; padding-right: 14px }
+  .what { font-size: 15px }
+  .gap { font-size: 13px; min-width: 44px }
+  .milestone { padding-left: 20px }
+  .milestone::before { width: 12px; height: 12px; top: 9px }
+  .when { font-size: 22px }
+}
+@media (max-width: 800px) {
+  :root { --gutter: clamp(14px, 4.5vw, 32px); --radius: 18px }
+  .mast-inner { height: 69px }
+  .brand { font-size: 28px; gap: 6px }
+  .mark { width: 40px; height: 40px }
+  .reset { font-size: 14px; min-height: 38px; padding: 0 12px; gap: 6px }
+  .intro { display: grid; grid-template-columns: 1fr auto; gap: 22px 0; padding: 24px 0 }
+  .facts { font-size: 16px; margin: 11px 0 0; gap: 12px }
+  .facts .icon { width: 18px; height: 18px }
+  .facts > span { gap: 6px }
+  .facts > span + span::before { margin-right: 6px }
+  .cocotte { display: none }
+  h1 { font-size: clamp(37px, 6vw, 47px) }
+  .timeline { --pad: clamp(16px, 4.4vw, 26px); --label: 0px; --right: 0px; padding-bottom: 14px }
+  .chart-head, .dish { display: block }
+  .chart-head { padding-top: 19px }
+  .chart-head h2 { padding-bottom: 0 }
+  .axis { height: 78px; margin: 0 8px; margin-top: 14px }
+  .serve-flag { padding: 6px 9px; font-size: 14px; gap: 5px }
+  .serve-flag .icon { width: 16px; height: 16px }
+  .end .serve-flag { transform: translateX(calc(-100% + 15px)) }
+  .end .serve-flag::after { left: calc(100% - 15px) }
+  #ticks { height: 35px }
+  .tracks { margin: 0 8px }
+  .tracks::before { mask-image: none; opacity: .55 }
+  .dish { padding: 14px 0; min-height: unset }
+  .dish-info { gap: 10px; position: relative; margin-left: -9px; background: var(--paper); width: fit-content; padding-right: 5px }
+  .ingredient { width: 60px }
+  h3 { font-size: 18px }
+  .minutes { margin-top: 4px; padding: 0 8px; min-height: 34px }
+  .minutes input { height: 32px }
+  .lane { margin-top: 12px; height: 26px }
+  .bar { height: 100%; border-radius: 7px 0 0 7px }
+  .bar::before { width: 7px; height: 7px; left: 8px; top: calc(50% - 3.5px) }
+  .start, .inside .start { left: auto; right: 0; bottom: calc(100% + 24px); transform: none; font-size: 18px; text-align: right; background: var(--paper); padding-left: 4px; z-index: 2 }
+  .start::before { content: "Start"; display: block; color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: 0 }
+  .start:has(.previous) { bottom: calc(100% + 14px) }
+  .start .previous, .inside .previous { position: static }
+  .guide::before { width: 2px; background: var(--blue) }
+  .dish-info { z-index: 2 }
+  #order { display: grid; margin-top: 17px; gap: 13px }
+  #order li { display: grid; grid-template-columns: 1fr auto; gap: 0; padding-right: 0 }
+  .milestone { display: flex; align-items: baseline; gap: 15px; padding-left: 24px }
+  .what { font-size: 16px }
+  .when { font-size: 19px; min-width: 54px }
+  .milestone::before { top: 7px }
+  .gap { display: none }
+  .sequence { margin-top: 24px }
+  .sequence h2 { font-size: 25px }
+}
+@media (max-width: 635px) {
+  .brand { font-size: 25px }
+  .mark { width: 36px; height: 36px }
+  .reset { font-size: 13px; min-height: 36px }
+  .cocotte { display: block; width: min(24vw, 123px) }
+  h1 { font-size: clamp(32px, 9.4vw, 48px) }
+  .target { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 6px }
+  #target-label { font-size: 17px }
+  .adjust { margin-top: 0 }
+  .adjust button { font-size: 18px; height: 44px; min-width: 49px; border-radius: 10px }
+  .time-field { height: 50px; border-radius: 12px; padding: 0 10px; gap: 6px }
+  .time-field .icon { width: 15px; height: 15px }
+  #serve-time { font-size: 28px }
+  .tick:nth-child(even) span { display: none }
+  .serve-flag { font-size: 13px }
+  .serve-flag .icon { width: 15px; height: 15px }
+  .near-end .serve-flag { transform: translateX(calc(-100% + 15px)) }
+  .near-end .serve-flag::after { left: calc(100% - 15px) }
+  .tick sup { position: static; margin-left: 1px }
+  .tick:first-child span { transform: translateX(-36%) }
+  .tick:last-child span { transform: translateX(-68%) }
+}
+@media (max-width: 375px) {
+  .brand { font-size: 22px }
+  .mark { width: 31px; height: 31px }
+  .reset { font-size: 12px; padding: 0 9px }
+  .facts { font-size: 14px; gap: 8px }
+  .facts > span + span::before { margin-right: 2px }
+  .adjust { gap: 5px }
+  .adjust button { min-width: 42px; font-size: 17px }
+  .time-field { padding-inline: 8px }
+  #serve-time { font-size: 25px }
+  .ingredient { width: 47px }
+  h3, .start, .inside .start { font-size: 16px }
+  .previous { font-size: 11px }
+  .tick { font-size: 13px }
+  .dish-info { gap: 7px }
+}
+
+[hidden] { display: none !important }
+.history, .history > button, .toolbar, .legend, .legend > span, .primary, .row-actions, .edit-dish, .dialog-heading, .close, .quick, .actions, .actions button, .identity, .phase-heading, .phase > span, .choices, .choice { display: flex; align-items: center }
+.mast-inner { height: clamp(68px, 7.3vh, 85px) }
+.history { gap: 5px }
+.history button:not(.reset), .close { width: 40px; height: 40px; justify-content: center; border-radius: 50% }
+.history button:not(.reset):enabled:hover, .close:hover, .edit-dish:hover, .actions button:not(.primary):hover { background: #e8eefa; color: var(--blue) }
+.history button:disabled { opacity: .33; cursor: default }
+#redo svg { transform: scaleX(-1) }
+.reset { margin-left: 12px }
+.intro { padding: clamp(18px, 2.4vh, 35px) 0 }
+.cocotte { width: min(19vw, 18vh, 215px) }
+.toolbar { padding-top: 21px; justify-content: space-between }
+.primary { justify-content: center; border-radius: 12px; background: var(--blue); color: white; font-weight: 650; min-height: 43px; padding: 0 17px; gap: 7px; font-size: 16px }
+.primary:hover { background: #143fb7 }
+.primary .icon { stroke-width: 2.3 }
+.chart-head { padding-top: 7px }
+.axis { height: 78px }
+.legend { --color: #7195dc; gap: 16px; padding-bottom: 19px; color: var(--text); font-size: 15px; font-weight: 550 }
+.legend > span, .phase > span { gap: 6px }
+.swatch { display: inline-block; flex: none; width: 16px; height: 16px; border-radius: 5px; box-shadow: inset 0 0 0 1px #111f3c14 }
+.prep {
+  background: repeating-linear-gradient(130deg, transparent 0 4px, #1729452b 4px 5.5px), color-mix(in srgb, var(--color) 45%, white);
+}
+.cook { background: var(--color) }
+.rest {
+  background: radial-gradient(circle, #fff8 1.15px, transparent 1.4px) 0 0/6px 6px, color-mix(in srgb, var(--color) 68%, #122444);
+}
+.dish { min-height: clamp(96px, 10.1vh, 119px); scroll-margin-block: 14px }
+.dish-text { min-width: 0; padding: 6px 9px 6px 0 }
+h3 { overflow-wrap: anywhere }
+.row-actions { margin-top: 7px; gap: 7px; flex-wrap: wrap }
+.minutes { margin: 0; padding: 0 9px; gap: 4px }
+.edit-dish { color: var(--blue); font-size: 15px; font-weight: 600; gap: 6px; height: 36px; border-radius: 9px; padding: 0 8px }
+.edit-dish .icon { width: 15px; height: 15px }
+.dish-info { position: relative; z-index: 2; cursor: default }
+.bar, #preview-bar { display: flex; background: none; overflow: hidden }
+.bar { height: 39%; min-height: 34px }
+.bar::before { display: none }
+.bar:hover { filter: brightness(.97); box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px #bac7e4 }
+.segment { min-width: 0; height: 100%; display: grid; place-items: center; container-type: inline-size; font-size: 15px; font-weight: 650; overflow: hidden; white-space: nowrap; letter-spacing: -.01em; color: #172945 }
+.segment + .segment { box-shadow: inset 2px 0 var(--paper) }
+.segment > span { display: none }
+@container (min-width: 36px) and (max-width: 64px) {
+  .segment .short-label { display: inline; font-size: 13px }
+}
+@container (min-width: 65px) {
+  .segment .segment-label { display: inline }
+}
+.segment.rest > span { background: color-mix(in srgb, var(--color) 36%, #122444); color: white; padding: 1px 5px; border-radius: 6px }
+.updated { animation: highlight 1.3s ease-out }
+@keyframes highlight { from { background: #e8efff } to { background: transparent } }
+@media (prefers-reduced-motion: reduce) { .updated { animation: none } }
+.sequence { margin-top: clamp(21px, 2.9vh, 33px) }
+#order { margin-top: 16px }
+#order li { min-width: 0 }
+#order .what { white-space: normal; overflow-wrap: anywhere }
+#order .milestone { min-width: 0; max-width: 155px }
+#order.four li { gap: 11px; padding-right: 11px }
+#order.four .what { font-size: 16px }
+#order.four .gap { font-size: 13px }
+#order.many { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 18px }
+#order.many li { padding: 0 }
+#order.many .gap { display: none }
+.blank .chart-head, .blank .tracks { display: none }
+#empty { padding: 50px 0; text-align: center; color: var(--text) }
+
+body:has(dialog[open]) { overflow: hidden }
+dialog {
+  margin: auto; padding: 0; border: 1px solid #e3e1d6; border-radius: 24px; width: min(592px, 100% - 32px); max-width: unset;
+  max-height: calc(100dvh - 34px); overflow: auto; overscroll-behavior: contain; color: var(--ink); background: var(--paper);
+  box-shadow: 0 18px 70px #11233f30;
+}
+dialog::backdrop { background: #14254250; backdrop-filter: blur(2px) }
+.dialog-body { padding: 25px 30px }
+.dialog-heading, .phase-heading { justify-content: space-between }
+.dialog-heading { margin-bottom: 17px }
+.close { background: #f0f1ee; color: var(--text) }
+#picker { width: min(466px, 100% - 32px) }
+#picker h3 { font-size: 16px; font-weight: 600; letter-spacing: 0; color: var(--text) }
+#quick-add { display: grid; gap: 10px; margin: 12px 0 20px }
+.quick { gap: 15px; padding: 12px 16px; border: 1px solid var(--hair); border-radius: 14px; text-align: left }
+.quick:hover { border-color: #9fb3e4; background: #f1f5ff }
+.quick .ingredient { width: 65px }
+.quick b { font-size: 18px; font-weight: 650 }
+.quick small { display: block; color: var(--text); margin-top: 3px; font-size: 15px }
+.quick .icon { margin-left: auto; color: var(--blue); width: 24px; height: 24px }
+#add-custom { width: 100%; min-height: 47px }
+#dish-form label, legend, .phase-heading h3 { display: block; font-size: 16px; font-weight: 620; letter-spacing: 0 }
+.identity { gap: 17px }
+#spot { flex: 0 0 auto }
+#spot svg { display: block; width: 90px }
+.identity label { flex: 1; min-width: 0 }
+#dish-name, #notes, .amount {
+  border-radius: 10px; padding: 9px 12px; border: 1px solid #cfd3d8; background: white; color: var(--ink); font-size: 17px; margin-top: 6px;
+}
+#dish-name, #notes { width: 100%; display: block; font-family: var(--sans); font-weight: 500; line-height: 1.35 }
+#dish-name { font-size: 19px; font-weight: 600 }
+#dish-name:focus, #notes:focus, .amount:focus-within, .choice:has(:focus-visible) { outline: 2px solid #4971dc; outline-offset: 2px }
+.phase-heading { margin: 20px 0 10px }
+#preview-time { color: var(--blue); font-weight: 600; font-size: 15px }
+#preview-bar { border-radius: 9px; height: 33px; background: #f2f1e9 }
+#phase-fields { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 11px; margin-top: 15px }
+.amount { margin-top: 7px; padding: 6px 11px; color: var(--text); font-size: 15px; font-weight: 500; cursor: text }
+.amount input { width: 100%; height: 30px; color: var(--ink); font-size: 21px; font-weight: 650; appearance: textfield }
+.amount input::-webkit-inner-spin-button { appearance: none }
+#dish-form .range { display: block; text-align: center; font-size: 14px; margin-top: 6px; color: var(--text); font-weight: 500 }
+#form-error { color: #992d20; font-size: 14px; font-weight: 500 }
+#form-error:not(:empty) { margin-top: 8px }
+fieldset { padding: 0; margin: 17px 0 0; border: 0; min-width: 0 }
+legend { padding: 0 }
+.choices { margin-top: 7px; gap: 7px }
+#dish-form .choice { display: flex; justify-content: center; position: relative; cursor: pointer; border-radius: 11px }
+.choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer }
+#food-icons .choice { flex: 1; min-width: 0; border: 1px solid var(--hair); height: 51px }
+#food-icons .choice:hover { background: #f1f4ff }
+#food-icons .choice:has(:checked) { border-color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue); background: #edf2ff }
+#food-icons .ingredient { width: min(88%, 48px) }
+#bar-colors { gap: 12px }
+#bar-colors .choice { width: 34px; height: 34px; border-radius: 50% }
+#bar-colors .choice span { width: 28px; height: 28px; border-radius: 50% }
+#bar-colors .choice:has(:checked) { box-shadow: 0 0 0 2px var(--ink) }
+#bar-colors .choice:has(:checked)::after { content: ""; position: absolute; transform: rotate(45deg); width: 5px; height: 10px; top: 9px; border: solid var(--ink); border-width: 0 2px 2px 0; pointer-events: none }
+label[for="notes"] { margin-top: 15px }
+.optional { font-weight: 400; color: var(--muted); font-size: 14px; margin-left: 6px }
+#notes { font-size: 16px; height: 68px; resize: vertical; min-height: 56px; max-height: 160px }
+.actions { position: sticky; bottom: 0; background: var(--paper); border-top: 1px solid var(--rule); padding: 16px 27px; gap: 6px; z-index: 2 }
+.actions button:not(.primary) { border-radius: 10px; min-height: 42px; padding: 0 9px; font-size: 15px; font-weight: 600; gap: 6px }
+.actions .icon { width: 18px; height: 18px }
+#cancel { margin-left: auto }
+#delete { color: #ab3926 }
+#delete:hover { background: #fbeae7 }
+@media (min-width:801px) {
+  .inside .start { transform: translate(2px, -36px); font-size: 17px; display: flex; gap: 7px; align-items: baseline }
+  .inside .start .previous { position: static }
+  .inside .start time { background: var(--paper) }
+}
+@media (min-width:801px) and (max-width:1030px) {
+  .legend { gap: 10px; font-size: 14px }
+  .dish-info { gap: 8px }
+  .dish-text { padding-right: 0 }
+  .edit-dish { padding-inline: 5px }
+  .row-actions { gap: 4px }
+  #order.four .gap { display: none }
+}
+@media (min-width:801px) and (max-height:900px) {
+  .intro { padding: 15px 0 }
+  .toolbar { padding-top: 15px }
+  .chart-head { padding-top: 4px }
+  .axis { height: 76px }
+  .dish { min-height: 91px }
+  .sequence { margin-top: 18px }
+}
+@media (max-width:800px) {
+  .mast-inner { height: 63px }
+  .intro { padding: 18px 0; gap: 15px 0 }
+  .history { gap: 2px }
+  .history button:not(.reset) { width: 36px; height: 36px }
+  .reset { margin-left: 5px }
+  .toolbar { padding-top: 14px }
+  .toolbar h2 { font-size: clamp(21px,5.9vw,27px) }
+  #add-dish { font-size: 14px; min-height: 37px; border-radius: 10px; padding: 0 11px; gap: 3px }
+  .chart-head { padding-top: 13px }
+  .legend { padding-bottom: 0; font-size: 14px; gap: 14px; justify-content: flex-start }
+  .legend .swatch { width: 14px; height: 14px; border-radius: 4px }
+  .axis { height: 70px; margin-top: 9px }
+  #ticks { height: 32px }
+  .dish { padding: 10px 0; min-height: 0 }
+  .dish-info { max-width: calc(100% - 58px); margin-left: -10px; gap: 9px }
+  .dish-text { padding: 0 1px 0 0 }
+  .row-actions { gap: 5px; margin-top: 4px }
+  .edit-dish { font-size: 14px; padding: 0 4px; height: 34px }
+  .lane { margin-top: 8px; height: 25px }
+  .bar { min-height: 0; height: 100% }
+  .segment { font-size: 13px }
+  .start, .inside .start { bottom: calc(100% + 17px); box-shadow: 4px 0 var(--paper); right: 3px }
+  .start:has(.previous) { bottom: calc(100% + 11px) }
+  #order.many { grid-template-columns: 1fr; gap: 13px }
+  #order .milestone { max-width: unset }
+  #order .what { max-width: unset }
+}
+@media (max-width:635px) {
+  .intro { padding: 16px 0 }
+  .timeline:has(.dish:nth-child(4)) .dish { padding-block: 7px }
+  .timeline:has(.dish:nth-child(4)) .lane { margin-top: 6px }
+  .timeline:has(.dish:nth-child(4)) .axis { margin-top: 6px; height: 68px }
+  .timeline:has(.dish:nth-child(4)) .start { bottom: calc(100% + 15px) }
+  .timeline:has(.dish:nth-child(4)) .start:has(.previous) { bottom: calc(100% + 8px) }
+  .timeline:has(.dish:nth-child(4)) .dish { scroll-margin-block: 8px }
+  .reset span { display: none }
+  .reset { width: 36px; padding: 0; justify-content: center }
+  .dialog-body { padding: 16px }
+  dialog { width: calc(100% - 22px); max-height: calc(100dvh - 22px); border-radius: 19px }
+  .dialog-heading { margin-bottom: 12px }
+  .dialog-heading h2 { font-size: 25px }
+  .close { width: 35px; height: 35px }
+  .identity { gap: 9px }
+  #spot svg { width: 59px }
+  #dish-name { font-size: 17px; padding: 8px 10px }
+  #dish-form label, legend, .phase-heading h3 { font-size: 15px }
+  #preview-time { font-size: 13px }
+  .phase-heading { margin: 15px 0 8px }
+  #phase-fields { gap: 7px; margin-top: 11px }
+  .phase > span { gap: 4px }
+  .phase .swatch { width: 12px; height: 12px; border-radius: 4px }
+  .amount { padding: 5px 7px; font-size: 13px }
+  .amount input { font-size: 18px }
+  #dish-form .range { font-size: 12px }
+  fieldset, label[for="notes"] { margin: 13px 0 0 }
+  .choices { gap: 4px }
+  #bar-colors { gap: 9px }
+  #food-icons .choice { height: 40px; border-radius: 8px }
+  #notes { height: 60px }
+  .actions { padding: 12px; gap: 4px }
+  .actions button:not(.primary) { padding: 0 8px; min-width: 39px; justify-content: center }
+  .actions button span { display: none }
+  .actions .icon { width: 20px; height: 20px }
+  .actions .primary { padding: 0 12px; font-size: 15px }
+  .quick { gap: 10px; padding: 10px }
+  .quick .ingredient { width: 50px }
+  .quick b { font-size: 17px }
+  .quick small { font-size: 14px }
+}
+@media (max-width:375px) {
+  .toolbar h2 { font-size: 20px }
+  #add-dish { font-size: 13px; padding: 0 7px }
+  #add-dish svg { width: 16px }
+  .legend { gap: 10px; font-size: 13px }
+  .dish-info { gap: 5px; max-width: calc(100% - 60px) }
+  .dish-text { padding: 0 }
+  .edit-dish { gap: 4px; font-size: 13px }
+  .edit-dish .icon { width: 12px; height: 12px }
+  .row-actions { gap: 3px }
+  .minutes { padding: 0 5px }
+  .dialog-body { padding: 12px }
+  #bar-colors { gap: 5px }
+  .actions { padding: 9px; gap: 2px }
+  .actions .primary { padding-inline: 8px }
+  .actions button:not(.primary) { padding: 0 5px; min-width: 33px }
+}
+
+select { font: inherit; color: inherit; box-sizing: border-box; cursor: pointer; border: 1px solid #d6dbe2; background: white; border-radius: 9px }
+select:focus-visible { outline: 3px solid #3968e4; outline-offset: 2px }
+.toolbar { gap: 18px }
+.toolbar h2 { margin-right: auto }
+#resource-ok, .notice, .fix, .appliance, .dish-name { display: flex; align-items: center }
+#resource-ok, .clear { color: #1d7057 }
+#resource-ok { font-weight: 600; font-size: 15px; gap: 7px }
+#bookings:empty { display: none }
+.notice { padding: 11px 16px; border-radius: 14px; gap: 12px; margin: 14px 0 5px; font-size: 15px; line-height: 1.4; overflow-wrap: anywhere }
+.notice strong { font-weight: 650; font-size: 17px }
+.warning { background: #fff1e6; border: 1px solid #fad2b8; color: #8d361a }
+.notice > .icon { width: 23px; height: 23px }
+.warning > div > span { display: block; color: #733f30; margin-top: 1px }
+.fix { gap: 7px; color: #fff; background: #a63d1a; padding: 10px 14px; margin-left: auto; font-weight: 600; border-radius: 10px; text-align: left; max-width: 46%; overflow-wrap: anywhere }
+.fix:hover { background: #862f0a }
+.fix .icon { width: 18px }
+.clear { background: #edf8ef; border: 1px solid #cce5d2; gap: 9px }
+.clear > span { margin-left: auto; color: #245c4b; font-weight: 500 }
+.dish-info { gap: clamp(9px, 1.1vw, 15px) }
+.dish-name { text-align: left; max-width: 100%; gap: 7px; letter-spacing: inherit; overflow-wrap: anywhere; border-radius: 6px }
+.dish-name:hover { color: var(--blue) }
+.dish-name .icon { width: 15px; height: 15px; color: var(--blue) }
+.dish-text { padding-right: 4px }
+.minutes { padding: 0 7px; font-size: 15px }
+.appliance { position: relative; font-size: 14px; font-weight: 550; color: var(--text) }
+.appliance select {
+  height: 36px; width: 108px; padding: 0 18px 0 26px; appearance: none; background: #f5f7fb; border-color: #e1e4eb;
+}
+.appliance select:hover { background: #edf1ff; border-color: #b6c4df }
+.appliance .icon { position: absolute; left: 7px; width: 15px; height: 15px; pointer-events: none; color: var(--blue) }
+.appliance::after { content: ""; pointer-events: none; position: absolute; width: 5px; height: 5px; top: calc(50% - 5px); right: 9px; transform: rotate(45deg); border: solid currentColor; border-width: 0 1.7px 1.7px 0 }
+.clash .appliance, .clash .appliance .icon { color: #a13713 }
+.clash .appliance select { background: #fff1e6; border-color: #f2b799 }
+.overlap { position: absolute; top: calc(69.5% + 4px); height: 4px; background: #c04925; border-radius: 2px; min-width: 3px }
+.hold { background: color-mix(in srgb, var(--color) 14%, var(--paper)); outline: 1.6px dashed color-mix(in srgb, var(--color) 65%, #102d54); outline-offset: -2px }
+.segment.hold { font-size: 13px; font-weight: 600; box-shadow: none }
+.legend { gap: 13px }
+.legend > span { gap: 5px }
+.legend:has(#hold-key:not([hidden])) { font-size: 14px; gap: 11px }
+.legend:has(#hold-key:not([hidden])) .swatch { width: 14px; height: 14px }
+.equipment { display: grid; grid-template-columns: 1.65fr 1fr; gap: 12px; margin-top: 16px }
+.equipment label { min-width: 0 }
+.equipment .amount { display: flex; align-items: center; gap: 6px }
+#resource { display: block; width: 100%; height: 44px; margin-top: 6px; padding: 0 10px; font-weight: 550; font-size: 17px }
+#equipment-hint { font-size: 14px; color: var(--text); margin-top: 6px; overflow-wrap: anywhere }
+#equipment-hint.busy { color: #a13713; font-weight: 600 }
+@media (min-width:801px) {
+  body:has(.notice) { padding-bottom: 15px }
+  .timeline:has(.notice) .dish { min-height: clamp(92px, 9.35vh, 118px) }
+  .timeline:has(.notice) .chart-head { padding-top: 3px }
+  .timeline:has(.notice) .axis { height: 75px }
+  .timeline:has(.notice) + .sequence { margin-top: 21px }
+}
+@media (min-width:801px) and (max-width:1030px) {
+  .dish-info { gap: 7px }
+  .minutes { padding: 0 6px }
+  .appliance select { width: 101px; padding-left: 24px }
+  .appliance .icon { left: 6px }
+  .legend:has(#hold-key:not([hidden])) { gap: 7px; font-size: 13px }
+  .legend:has(#hold-key:not([hidden])) .swatch { width: 12px; height: 12px }
+  .legend > span { gap: 4px }
+  .notice { padding: 10px 12px; gap: 8px; font-size: 14px }
+  .notice strong { font-size: 15px }
+  .fix { padding: 9px 10px }
+}
+@media (max-width:800px) {
+  .toolbar { flex-wrap: wrap; gap: 10px 0 }
+  #resource-ok { order: 3; width: 100%; font-size: 14px }
+  #resource-ok .icon { width: 17px; height: 17px }
+  .notice { flex-wrap: wrap; font-size: 14px; padding: 11px; gap: 6px 8px; margin: 11px 0 0 }
+  .notice .icon { width: 18px; height: 18px }
+  .notice strong { font-size: 15px }
+  .notice > div { flex: 1; min-width: 0 }
+  .warning > .icon { align-self: flex-start }
+  .clear span { width: 100% }
+  .fix { min-height: 39px; padding: 7px 10px; max-width: none; width: 100%; justify-content: center; margin-top: 3px }
+  .appliance select { width: 100px; height: 34px; padding-left: 23px; font-size: 14px }
+  .appliance .icon { left: 5px }
+  .dish-text { padding-right: 0 }
+  .overlap { top: calc(100% + 1px); height: 3px }
+  .dish-name .icon { width: 14px; height: 14px }
+  .minutes { font-size: 16px; padding: 0 5px }
+  .legend:has(#hold-key:not([hidden])) { gap: 10px }
+}
+@media (max-width:635px) {
+  .equipment { margin-top: 11px; gap: 7px; grid-template-columns: 1.35fr 1fr }
+  #equipment-hint { font-size: 13px }
+  #resource { font-size: 16px; height: 42px }
+  .dish-info { gap: 6px }
+  .timeline:has(.notice) .chart-head { padding-top: 10px }
+  .notice.clear > span { text-wrap: balance }
+  .warning > div > span { text-wrap: balance }
+  .timeline:has(.notice) .dish { scroll-margin-block: 16px }
+}
+@media (max-width: 375px) {
+  .dish-info .ingredient { width: 42px }
+  .appliance .icon { display: none }
+  .appliance select { width: 75px; font-size: 13px; padding: 0 14px 0 6px }
+  .appliance::after { right: 6px }
+  .minutes { padding: 0 4px; gap: 2px; font-size: 14px }
+  .legend:has(#hold-key:not([hidden])) { gap: 7px; font-size: 13px }
+  .legend:has(#hold-key:not([hidden])) .swatch { width: 12px; height: 12px }
+  .dish-name { gap: 3px }
+  .dish-name .icon { width: 12px; height: 12px }
+}
+@media (min-width: 636px) and (max-height: 870px) {
+  #editor .dialog-body { padding-block: 16px }
+  #editor .dialog-heading { margin-bottom: 10px }
+  #editor .phase-heading, .equipment, fieldset, label[for="notes"] { margin-top: 10px }
+  #phase-fields { margin-top: 10px }
+  #editor .actions { padding-block: 10px }
+}
+
+.modes, .modes button, .cook-header, .cook-target, .cook-target > span, #delay-five, .focus-main, .step-kicker, .step-kicker strong, #mark-done, #clock-panel, .clock-display, .timer-actions, .timer-actions button, .steps-header, .progress-info, .step-text, .cook-footer, .cook-footer button { display: flex; align-items: center }
+.modes { background: #eeede6; border-radius: 15px; padding: 4px; gap: 3px }
+.modes button { border-radius: 11px; justify-content: center; min-height: 38px; gap: 8px; padding: 0 17px; color: var(--text); font-weight: 600; font-size: 15px; white-space: nowrap }
+.modes button:hover { color: var(--blue); background: #f9f9f6 }
+.modes [aria-pressed=true] { color: var(--blue); background: white; box-shadow: 0 1px 5px #15233f16 }
+.modes .icon { width: 18px; height: 18px }
+.modes button.running::after { content: ""; width: 7px; height: 7px; background: #309461; border-radius: 50% }
+.bar.shifted { background: repeating-linear-gradient(130deg, #f3f2ec 0 5px, #d6d6d2 5px 6px) }
+.cook-header { justify-content: space-between; gap: 16px; padding: clamp(22px, 2.7vh, 37px) 0 }
+#cook-heading { font-size: clamp(40px, 4.65vw, 58px); letter-spacing: -.05em }
+.cook-target { gap: 19px }
+.cook-target > span { font-size: 17px; gap: 9px; font-weight: 550; color: var(--text) }
+#cook-serve { color: var(--ink); font-size: 29px; letter-spacing: -.04em }
+#delay-five { min-height: 44px; padding: 0 15px; background: #f2f5ff; border: 1px solid #c1cfef; border-radius: 12px; color: var(--blue); font-size: 16px; font-weight: 650; gap: 8px }
+#delay-five:hover:enabled { color: white; background: var(--blue) }
+#cook-view button:disabled { opacity: .46; cursor: default }
+#cook-warning, #delay-note { padding: 10px 16px; border-radius: 11px; line-height: 1.4; font-size: 15px; font-weight: 550 }
+#cook-warning { background: #fff0d9; color: #8d361a; margin-bottom: 16px }
+#delay-note { background: #e7eefb; color: #214279; margin-top: 15px }
+.focus-card { border-radius: var(--radius); background: #224fc8; color: white; overflow: hidden }
+.focus-main { gap: 24px; padding: 23px 30px }
+.focus-art { display: grid; place-items: center; flex: none; width: 99px; height: 99px; border-radius: 50%; background: var(--page); box-shadow: inset 0 0 0 5px var(--page), inset 0 0 0 6px #dedccf }
+.focus-art .ingredient { width: 78% }
+.focus-art > .icon { width: 48%; height: auto; aspect-ratio: 1; color: var(--blue) }
+.next-copy { flex: 1; overflow-wrap: anywhere; min-width: 0 }
+.step-kicker { gap: 12px }
+#next-label { text-transform: uppercase; font-weight: 700; font-size: 13px; letter-spacing: .12em; color: #fff2c0 }
+#next-time { font-size: 23px; font-weight: 650; line-height: 1.2; gap: 10px; letter-spacing: -.03em }
+#next-time .previous { font-size: 14px; color: #f1f5ff }
+#next-action { font-size: clamp(32px,3.55vw,45px); letter-spacing: -.035em; margin: 3px 0 5px }
+#next-detail { font-weight: 500; font-size: 17px; color: #f5f7ff }
+#next-note { margin-top: 7px; font-size: 16px; color: #f2f5ff; white-space: pre-wrap; max-height: 6.7em; overflow-y: auto }
+#mark-done { border-radius: 13px; gap: 9px; padding: 0 22px; background: #ffce63; color: #11254b; min-height: 52px; font-size: 18px; font-weight: 650; flex: none; justify-content: center }
+#mark-done:hover { background: #ffe39f }
+.focus-card button:focus-visible { outline-color: #ffdc85 }
+#clock-panel { background: #1a43b1; padding: 11px 29px; justify-content: space-between; gap: 9px }
+.clock-display { gap: 10px; font-size: 15px; font-weight: 500 }
+#countdown { font-size: 21px; font-weight: 650; letter-spacing: .01em }
+.timer-actions { gap: 9px }
+.timer-actions button { min-height: 36px; border-radius: 10px; border: 1px solid #ffffff55; padding: 0 12px; font-size: 14px; font-weight: 600; gap: 7px }
+.timer-actions button:hover:enabled { background: #ffffff21 }
+.timer-actions .icon { width: 16px; height: 16px }
+#reset-clock { width: 37px; justify-content: center; padding: 0 }
+#chime[aria-pressed=true] { color: #ffdf97; border-color: #ffdf97 }
+.step-card { margin-top: 22px; border: 1px solid var(--hair); background: var(--paper); overflow: hidden; border-radius: var(--radius); box-shadow: 0 3px 12px #634a1c04; --inset: clamp(20px, 2.55vw, 36px) }
+.steps-header { justify-content: space-between; gap: 15px; padding: 18px var(--inset) }
+.steps-header h2 { font-size: 28px }
+.progress-info { gap: 15px; color: var(--text); font-weight: 600; font-size: 16px }
+#progress { appearance: none; border: 0; height: 9px; width: 170px; border-radius: 6px; background: #e8e9e4; accent-color: #318358 }
+#progress::-webkit-progress-bar { background: #e8e9e4; border-radius: 6px }
+#progress::-webkit-progress-value { background: #359968; border-radius: 6px }
+#progress::-moz-progress-bar { background: #359968; border-radius: 6px }
+#step-list { list-style: none; padding: 0 }
+.step { border-top: 1px solid var(--rule) }
+.step.upcoming { background: #eef4ff; box-shadow: inset 4px 0 var(--blue) }
+.step-line { display: grid; align-items: center; position: relative; grid-template-columns: 30px 84px 54px 1fr auto; min-height: 59px; gap: 16px; padding: 7px var(--inset); cursor: pointer }
+.step-line:has(:disabled) { cursor: default }
+.step-line:hover:has(:enabled) { background: #3659aa08 }
+.step-line input { appearance: none; width: 100%; height: 100%; opacity: 0; position: absolute; inset: 0; margin: 0; cursor: inherit }
+.step-box { border: 1.7px solid #aeb8c6; border-radius: 9px; background: var(--paper); width: 26px; height: 26px; display: grid; place-items: center; color: transparent }
+.step-line input:focus-visible + .step-box { outline: 3px solid #3968e4; outline-offset: 3px }
+.step-line input:disabled + .step-box { opacity: .4 }
+.step-line input:checked + .step-box { color: white; background: #268259; border-color: #268259 }
+.upcoming .step-box { border-color: var(--blue) }
+.step-time { font-weight: 650; font-size: 19px; line-height: 1.25; letter-spacing: -.025em }
+.step-art { display: grid; place-items: center }
+.step-art .ingredient { width: 49px }
+.step-art .icon { width: 27px; height: 27px; color: var(--blue) }
+.step-text { gap: 13px; font-size: 18px; font-weight: 600; letter-spacing: -.02em; overflow-wrap: anywhere }
+.step-text small { font-size: 13px; font-weight: 650; color: var(--blue); background: #dce8ff; padding: 3px 9px; border-radius: 10px; letter-spacing: 0 }
+.completed .step-text small { color: #206946; background: #e6f4ea }
+.completed .step-text > span { text-decoration: line-through; text-decoration-color: #808d99 }
+.completed .step-time, .completed .step-text, .completed .step-detail { color: #607087 }
+.completed .step-art { opacity: .7 }
+.step-detail { font-size: 16px; font-weight: 500; text-align: right; color: var(--text) }
+.cook-footer { justify-content: space-between; margin-top: 11px; padding: 0 5px }
+.cook-footer button { gap: 7px; font-size: 15px; font-weight: 600; min-height: 40px; color: var(--blue); border-radius: 6px }
+.cook-footer button:hover { text-decoration: underline }
+#clear-steps { color: var(--text) }
+@media (min-width:801px) and (min-height:950px) {
+  body:has(#cook-view:not([hidden])) { padding-bottom: 12px }
+  #cook-view:has(.step:nth-child(9)) {
+    & .cook-header { padding-block: 19px }
+    & .focus-main { padding-block: 15px }
+    & .focus-art { width: 90px; height: 90px }
+    & #clock-panel { padding-block: 9px }
+    & #delay-note { margin-top: 10px; padding-block: 7px }
+    & .step-card { margin-top: 16px }
+    & .steps-header { padding-block: 13px }
+    & .step-line { min-height: 51px; padding-block: 5px }
+    & .step-art .ingredient { width: 45px }
+    & .cook-footer { margin-top: 7px }
+  }
+}
+@media (min-width:801px) and (max-width:980px) {
+  .modes button { padding: 0 10px; font-size: 14px; gap: 5px }
+  .brand { font-size: 29px }
+  .mark { width: 42px }
+  .reset { margin-left: 4px; padding-inline: 12px }
+  .cook-target { gap: 12px }
+  .focus-main { gap: 17px; padding: 20px }
+  .focus-art { width: 80px; height: 80px }
+}
+@media (max-width:800px) {
+  .mast-inner { flex-wrap: wrap; height: auto; padding-block: 12px; gap: 11px }
+  .modes { order: 3; width: 100%; padding: 3px; border-radius: 13px }
+  .modes button { flex: 1; min-height: 34px; padding: 0 10px; font-size: 14px }
+  .cook-header { align-items: flex-start; flex-direction: column; padding: 18px 0; gap: 13px }
+  .cook-target { width: 100%; justify-content: space-between; gap: 8px }
+  .cook-target > span { font-size: 15px; gap: 7px }
+  #cook-serve { font-size: 24px }
+  #cook-heading { font-size: clamp(34px, 9.55vw, 45px) }
+  #delay-five { font-size: 15px; min-height: 40px; padding: 0 11px; gap: 6px }
+  .focus-main { display: grid; grid-template-columns: auto 1fr; gap: 14px; padding: 17px }
+  .focus-art { width: 72px; height: 72px }
+  #next-label { font-size: 12px; letter-spacing: .08em }
+  #next-time { font-size: 19px; gap: 3px; flex-wrap: wrap }
+  #next-time .previous { font-size: 12px }
+  #next-action { font-size: clamp(24px,6.6vw,32px) }
+  #next-detail, #next-note { font-size: 15px }
+  #mark-done { grid-column: 1/-1; min-height: 44px; font-size: 17px }
+  #clock-panel { flex-wrap: wrap; padding: 12px 17px 15px }
+  .clock-display { flex-wrap: wrap; gap: 7px; font-size: 14px }
+  #countdown { font-size: 16px }
+  .timer-actions { gap: 6px }
+  .timer-actions button { font-size: 14px; padding: 0 10px; gap: 5px }
+  .step-card { margin-top: 16px; --inset: 14px }
+  .steps-header { padding-block: 13px; gap: 6px }
+  .steps-header h2 { font-size: 23px }
+  .progress-info { gap: 9px; font-size: 14px }
+  #progress { width: min(20vw,120px); height: 7px }
+  .step-line { grid-template-columns: 25px 57px 1fr; grid-template-rows: auto auto; padding-block: 11px; gap: 3px 11px; min-height: 65px }
+  .step-art { display: none }
+  .step-time, .step-box { grid-row: 1/3 }
+  .step-box { width: 24px; height: 24px; border-radius: 8px }
+  .step-time { font-size: 17px }
+  .step-time .previous { font-size: 11px; white-space: normal }
+  .step-text { grid-column: 3; gap: 5px; font-size: 16px; line-height: 1.2; justify-content: space-between }
+  .step-text small { padding: 3px 6px; font-size: 11px }
+  .step-detail { grid-column: 3; text-align: left; font-size: 14px }
+  .cook-footer button { font-size: 14px }
+  #cook-warning, #delay-note { font-size: 14px; padding: 9px 12px }
+}
+@media (max-width:500px) {
+  #clock-panel { justify-content: center }
+  .timer-actions { width: 100%; justify-content: space-between }
+  .timer-actions button:not(#reset-clock) { flex: 1; justify-content: center; padding: 0 3px }
+}
+@media (max-width:375px) {
+  .focus-main { padding: 14px; gap: 12px }
+  .focus-art { width: 58px; height: 58px }
+  #clock-panel { padding-inline: 12px }
+  #cook-heading { font-size: 32px }
+  .step-card { --inset: 10px }
+  .step-line { gap: 3px 7px }
+  .step-text { font-size: 15px }
+  #progress { width: 48px }
+  .timer-actions button { font-size: 13px }
+  .modes button { padding-inline: 6px }
+  .step-kicker { flex-wrap: wrap; gap: 5px }
+  #next-time { font-size: 17px }
+}
+
+.shop-header, .portions label, .serving-control, .serving-control button, .shop-title, .recipe-title, .recipe li, #shop-add-dish, #add-ingredient, .editor-switch, .ingredient-line button { display: flex; align-items: center }
+.shop-header { justify-content: space-between; gap: 18px; padding: clamp(20px, 2.8vh, 38px) 2px }
+#shopping-heading { font-size: clamp(49px, 5.85vw, 72px) }
+.shop-header .facts { margin-top: 13px }
+.basket { width: min(19vw, 18vh, 215px); margin-right: 6%; overflow: visible }
+.portions label { font-size: 18px; font-weight: 650; gap: 7px; justify-content: center; margin-bottom: 10px }
+.portions label .icon { width: 22px; height: 22px }
+.serving-control { padding: 5px; background: var(--paper); border: 1px solid #d5d9de; border-radius: 17px }
+.serving-control button { border-radius: 12px; color: var(--blue); background: #edf2ff; width: 48px; height: 48px; justify-content: center }
+.serving-control button:hover:enabled { background: #dce5fc }
+.serving-control button:disabled, #clear-shopping:disabled { opacity: .48; cursor: default }
+.serving-control .icon { width: 24px; height: 24px; stroke-width: 2.25 }
+#more { color: white; background: var(--blue) }
+#more:hover { background: #143fb7 }
+#servings { width: 82px; height: 46px; text-align: center; font-size: 32px; font-weight: 650; color: var(--ink); appearance: textfield }
+#servings::-webkit-inner-spin-button, #servings::-webkit-outer-spin-button { appearance: none; margin: 0 }
+#servings:focus { outline: 2px solid #3968e4; border-radius: 10px }
+#servings:invalid { outline: 2px solid #b84129 }
+.shopping-layout { display: grid; grid-template-columns: minmax(0, 1.48fr) minmax(325px, 1fr); align-items: start; gap: clamp(18px, 2vw, 30px) }
+.shop-card { background: var(--paper); border: 1px solid var(--hair); border-radius: var(--radius); box-shadow: 0 3px 12px #634a1c04; overflow: hidden; --pad: clamp(18px, 2.25vw, 32px) }
+.shop-title { justify-content: space-between; min-height: 73px; gap: 8px; padding: 13px var(--pad) }
+.shop-title h2 { font-size: 29px }
+.shop-title .progress-info { flex-wrap: wrap; gap: 8px 17px; color: var(--ink); font-size: 18px; letter-spacing: -.025em }
+#shopping-progress { appearance: none; height: 9px; width: clamp(70px,12vw,165px); border: none; border-radius: 8px; accent-color: #318358; background: #e8e9e4 }
+#shopping-progress::-webkit-progress-bar { background: #e8e9e4; border-radius: 8px }
+#shopping-progress::-webkit-progress-value { background: #359968; border-radius: 8px }
+#shopping-progress::-moz-progress-bar { background: #359968; border-radius: 8px }
+#clear-shopping, #shop-add-dish, #add-ingredient, .empty-ingredients { color: var(--blue); font-size: 15px; font-weight: 600; min-height: 37px; gap: 6px; border-radius: 9px; white-space: nowrap }
+#clear-shopping:hover:enabled, #add-ingredient:hover, .empty-ingredients:hover { text-decoration: underline }
+#shop-add-dish { padding: 0 10px; background: #edf3ff }
+#shop-add-dish:hover { background: #dde8ff }
+#shop-add-dish .icon { width: 17px; height: 17px; stroke-width: 2.4 }
+#shopping-rows, .recipe ul { list-style: none; margin: 0; padding: 0 }
+.shop-row {
+  display: grid; grid-template-columns: 27px minmax(0, 1fr) auto; align-items: center; gap: 15px;
+  min-height: 73px; padding: 12px var(--pad); border-top: 1px solid var(--rule); position: relative; cursor: pointer;
+}
+.shop-row:hover { background: #f1f5fd }
+.shop-row input { appearance: none; position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; margin: 0 }
+.shop-row input:focus-visible + .step-box { outline: 3px solid #3968e4; outline-offset: 3px }
+.bought .step-box { background: #268259; color: #fff; border-color: #268259 }
+.bought .purchase b { text-decoration: line-through; text-decoration-color: #87958a }
+.bought { background: #f1f7ee; color: #536959 }
+.purchase { display: grid; gap: 4px; overflow-wrap: anywhere }
+.purchase b { font-size: 19px; line-height: 1.22; letter-spacing: -.018em; font-weight: 650 }
+.sources { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 13px; font-size: 14px; color: var(--text) }
+.sources > span { display: flex; gap: 6px; align-items: center }
+.sources > span::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--item-color) }
+.shop-total { text-align: right; font-size: 17px; font-weight: 500; color: var(--text); overflow-wrap: anywhere; max-width: 13ch }
+.shop-total strong { color: var(--blue); font-size: 22px; font-weight: 650; letter-spacing: -.02em }
+.bought .shop-total strong { color: inherit }
+.recipe { padding: 13px var(--pad) 16px; border-top: 1px solid var(--rule) }
+.recipe-title { width: 100%; justify-content: flex-start; gap: 12px; font-size: 18px; font-weight: 650; text-align: left; letter-spacing: -.02em; overflow-wrap: anywhere; border-radius: 9px }
+.recipe-title:hover { color: var(--blue) }
+.recipe-title .ingredient { width: 58px }
+.recipe-title .icon { color: var(--blue); margin-left: auto; width: 17px; height: 17px }
+.recipe ul { margin-top: 7px; display: grid; gap: 5px }
+.recipe li { justify-content: space-between; gap: 14px; font-size: 16px; color: var(--text); overflow-wrap: anywhere; line-height: 1.46 }
+.recipe li span:last-child { text-align: right; max-width: 47% }
+.recipe li strong { font-weight: 600; color: var(--ink) }
+#shopping-empty { padding: 26px; border-top: 1px solid var(--rule); text-align: center; color: var(--text); margin: 0 }
+.editor-switch, .shop-switch { padding: 4px; background: #efefe9; border-radius: 12px; margin-top: 17px; gap: 4px }
+.shop-switch { display: none }
+.editor-switch button, .shop-switch button { flex: 1; border-radius: 9px; padding: 8px 6px; font-size: 15px; font-weight: 600; color: var(--text) }
+.editor-switch button:hover, .shop-switch button:hover { color: var(--blue) }
+.editor-switch [aria-pressed=true], .shop-switch [aria-pressed=true] { background: white; color: var(--blue); box-shadow: 0 1px 5px #15233f16 }
+#ingredients-panel { margin-top: 20px }
+#ingredients-for { font-size: 19px }
+#ingredients-panel p { margin: 7px 0 17px; font-size: 15px; color: var(--text) }
+.ingredient-line { display: grid; grid-template-columns: minmax(0, 2.15fr) minmax(0, 1fr) minmax(0, 1.1fr) 37px; gap: 8px; align-items: center; margin-top: 9px }
+.column-names { font-size: 14px; font-weight: 600; color: var(--text) }
+.ingredient-line input { font-size: 16px; border: 1px solid #cfd3d8; background: white; color: var(--ink); height: 43px; padding: 0 10px; border-radius: 10px; width: 100% }
+.ingredient-line input:focus { outline: 2px solid #4971dc; outline-offset: 2px }
+.ingredient-line button { color: #a23d2b; height: 38px; border-radius: 10px; justify-content: center }
+.ingredient-line button:hover { background: #fbeae7 }
+.ingredient-line .icon { width: 18px; height: 18px }
+#add-ingredient { margin-top: 13px }
+#ingredient-error { color: #9c301a; font-weight: 500; font-size: 14px }
+@media (min-width:801px) and (max-width:1070px) {
+  .modes button { font-size: 14px; gap: 5px; padding: 0 10px }
+  .modes .icon { width: 16px; height: 16px }
+  .shop-title .progress-info { font-size: 16px; gap: 7px }
+  .shop-card { --pad: 17px }
+  .shop-row { gap: 10px }
+  .shop-total { font-size: 16px }
+  .sources { font-size: 13px; gap: 4px 10px }
+  #shopping-progress { width: 80px }
+}
+@media (min-width:801px) and (max-width:930px) {
+  .modes button { font-size: 14px; padding-inline: 8px }
+  .modes .icon, .reset span { display: none }
+  .reset { padding: 0; width: 39px; justify-content: center }
+  .shop-title .progress-info { align-items: flex-start; flex-direction: column }
+  #shopping-progress { width: 114px }
+}
+@media (min-width:801px) and (max-height:900px) {
+  .shop-header { padding-block: 16px }
+  .shop-header .facts { margin-top: 9px }
+  .shop-title { min-height: 59px; padding-block: 10px }
+  .shop-row { min-height: 64px; padding-block: 9px }
+  .recipe { padding-block: 11px }
+  .recipe-title .ingredient { width: 48px }
+  .recipe ul { margin-top: 3px; gap: 4px }
+}
+@media (max-width:800px) {
+  .modes button { padding: 0 4px; gap: 6px }
+  .shop-header { display: grid; grid-template-columns: 1fr auto; gap: 15px; padding: 18px 0 12px }
+  #shopping-heading { font-size: clamp(35px, 9.6vw, 47px) }
+  .shop-header .facts { margin-top: 9px }
+  .basket { width: min(25vw,128px); margin: 0 }
+  .portions { display: flex; grid-column: 1/-1; justify-content: space-between; align-items: center }
+  .portions label { margin: 0; font-size: 17px }
+  .serving-control { padding: 4px; border-radius: 14px }
+  .serving-control button { width: 41px; height: 41px; border-radius: 10px }
+  #servings { width: 65px; height: 39px; font-size: 25px }
+  .shop-switch { display: flex; margin: 0 0 13px; background: #e9eae5 }
+  .shopping-layout { display: block }
+  .shop-card { --pad: 15px }
+  .show-recipes .shop-card:first-child, #shopping-view:not(.show-recipes) .breakdown { display: none }
+  .shop-title { min-height: 57px; padding-block: 10px }
+  .shop-title h2 { font-size: 24px }
+  .shop-title .progress-info { font-size: 15px; gap: 8px; flex-direction: column; align-items: flex-start }
+  #shopping-progress { width: 126px; height: 7px }
+  .shop-row { min-height: 65px; padding-block: 11px; grid-template-columns: 24px minmax(0,1fr) auto; gap: 10px }
+  .sources { gap: 3px 9px; font-size: 12px }
+  .sources > span { gap: 4px }
+  .sources > span::before { width: 7px; height: 7px }
+  .purchase b { font-size: 17px }
+  .shop-total { font-size: 15px; max-width: 10ch }
+  .shop-total strong { font-size: 19px }
+  .editor-switch { margin-top: 12px }
+  .editor-switch button { font-size: 14px; padding: 6px 2px }
+  .ingredient-line { grid-template-columns: minmax(0, 1.75fr) minmax(0,1fr) minmax(0,1fr) 30px; gap: 5px }
+  .ingredient-line input { padding: 0 6px }
+  .column-names { font-size: 13px }
+  #ingredients-panel p { font-size: 14px }
+}
+@media (max-width:415px) {
+  .modes .icon { display: none }
+  .modes button { font-size: 14px }
+  .shop-card { --pad: 13px }
+  .shop-row { gap: 9px }
+}
+@media (max-width:360px) {
+  .modes button { font-size: 13px }
+  .shop-total strong { font-size: 17px }
+  .shop-total { font-size: 14px; max-width: 10ch }
+  .shop-row { gap: 7px }
+  #shopping-heading { font-size: 32px }
+  .ingredient-line { grid-template-columns: minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr) 26px }
+}
+
+.history #reset { justify-content: center; width: 40px; height: 40px; min-height: 0; margin: 0; padding: 0; border: 0 }
+#reset span { display: none }
+#reset .icon { width: 19px; height: 19px }
+.history #menus { gap: 7px; width: auto; height: 42px; margin-left: 6px; padding: 0 15px; border-radius: 12px; font-size: 15px; font-weight: 650; color: white; background: var(--blue) }
+.history #menus:enabled:hover { background: #153eb9; color: white }
+#menus .icon { width: 19px; height: 19px }
+#page-title.named { max-width: min(38vw, 485px); font-size: clamp(42px,5vw,63px); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; padding-bottom: .07em }
+#library { width: min(640px, 100% - 25px) }
+#library .dialog-heading { margin-bottom: 20px }
+#library .dialog-heading h2 { font-size: 35px }
+.save-block { padding: 16px 18px; border-radius: 16px; background: #edf2ff; border: 1px solid #dce4fb }
+#save-form label { display: block; font-size: 15px; font-weight: 620; margin-bottom: 7px }
+.name-row, #save-state, .saved-header, .saved-header button, .saved-row, .mini-menu, .saved-actions, .saved-actions button, .menu-tools button { display: flex; align-items: center }
+.name-row { gap: 10px }
+#menu-name { flex: 1; background: white; border-radius: 11px; height: 46px; border: 1px solid #c7d0de; padding: 0 13px; font-size: 18px; font-weight: 500 }
+#menu-name:focus { outline: 2px solid #3864d9; outline-offset: 2px }
+#save-menu { min-height: 46px; padding-inline: 16px }
+#save-state { font-size: 14px; font-weight: 500; gap: 7px; color: #295e52; margin-top: 10px }
+#save-state .icon { height: 17px; width: 17px }
+#save-state.unsaved { color: #9c381f }
+#library-message, #storage-warning { margin: 14px 0 0; padding: 10px 14px; border-radius: 11px; background: #e6f4eb; color: #246849; font-weight: 550; font-size: 15px; overflow-wrap: anywhere }
+#library-message.problem, #storage-warning { background: #fff0e4; color: #993d21 }
+.saved-header { justify-content: space-between; gap: 10px; margin: 24px 0 9px }
+.saved-header h3 { font-family: var(--serif); font-size: 25px; letter-spacing: -.04em }
+#new-menu { font-weight: 600; font-size: 15px; color: var(--blue); gap: 5px; border-radius: 8px; padding: 7px 10px }
+#new-menu:hover, .menu-tools button:hover, .saved-actions button:hover { color: var(--blue); background: #edf2ff }
+#new-menu .icon { width: 18px; height: 18px; stroke-width: 2.4 }
+#saved-menus { overflow: auto; max-height: min(31dvh, 336px); padding: 4px; margin: 0 -4px; overscroll-behavior: contain }
+.no-menus { margin: 0; background: var(--page); border: 1px dashed #d4d3c8; border-radius: 12px; padding: 21px 14px; text-align: center; font-size: 15px; color: var(--text) }
+.saved-row { padding: 11px 9px 11px 13px; border: 1px solid var(--hair); border-radius: 15px; gap: 13px }
+.saved-row + .saved-row { margin-top: 9px }
+.mini-menu { position: relative; width: 85px; height: 49px; flex: none; justify-content: center }
+.mini-menu .ingredient { width: 46px; background: var(--page); border-radius: 50%; padding: 2px; height: 46px; border: 2px solid var(--paper) }
+.mini-menu .ingredient + .ingredient { margin-left: -24px }
+.saved-info { display: grid; flex: 1; min-width: 0; gap: 3px; overflow-wrap: anywhere }
+.saved-info b { font-size: 18px; letter-spacing: -.02em; font-weight: 650 }
+.saved-info span { font-size: 14px; color: var(--text) }
+.saved-actions { gap: 7px }
+.saved-actions button { min-height: 37px; border-radius: 9px; font-size: 15px; font-weight: 600; justify-content: center; padding-inline: 12px }
+.saved-actions .open-menu { border: 1px solid #c5d3ec; color: var(--blue) }
+.saved-actions .remove-icon { color: #8d4836; padding-inline: 9px }
+.saved-actions .remove-icon:hover { background: #f9ebe4; color: #a53d2b }
+.remove-icon .icon { width: 18px; height: 18px }
+.saved-actions .remove { background: #ae402c; color: white }
+.saved-actions .remove:hover { color: white; background: #913523 }
+.menu-tools { display: grid; grid-template-columns: 1.25fr 1.05fr .85fr 1fr; gap: 9px; padding-top: 20px; margin-top: 20px; border-top: 1px solid var(--rule) }
+.menu-tools button { gap: 7px; font-weight: 600; justify-content: center; font-size: 14px; border: 1px solid var(--hair); padding-inline: 4px; min-height: 42px; border-radius: 11px }
+.menu-tools .icon { color: var(--blue); width: 18px; height: 18px }
+.library-tip { color: var(--text); font-size: 14px; margin: 13px 0 0; line-height: 1.5 }
+@media (min-width:801px) and (max-width:1070px) {
+  .history { gap: 1px }
+  .history button:not(.reset), .history #reset { width: 35px; height: 35px }
+  .history #menus { padding: 0 12px; gap: 6px; margin-left: 3px; font-size: 14px; height: 38px }
+}
+@media (min-width:801px) and (max-width:975px) {
+  #print-menu, .history #reset { display: none }
+  .brand { font-size: 28px }
+}
+@media (max-width:800px) {
+  #page-title.named { font-size: 37px; max-width: 48vw }
+}
+@media (max-width:635px) {
+  #print-menu, .history #reset { display: none }
+  .history #menus { margin-left: 4px; height: 36px; border-radius: 10px; gap: 5px; padding: 0 11px; font-size: 14px }
+  .history #menus .icon { display: none }
+  #page-title.named { font-size: clamp(28px, 8vw, 38px); max-width: 63vw }
+  #library .dialog-heading h2 { font-size: 28px }
+  #library .dialog-heading { margin-bottom: 13px }
+  .save-block { padding: 12px }
+  .name-row { gap: 7px }
+  #menu-name { font-size: 16px; padding-inline: 8px; height: 42px }
+  #save-menu { font-size: 14px; min-height: 42px; padding-inline: 10px }
+  #save-menu .icon { display: none }
+  #save-state { font-size: 13px; margin-top: 8px }
+  .saved-header { margin-top: 15px; margin-bottom: 4px }
+  .saved-header h3 { font-size: 21px }
+  #new-menu { font-size: 14px; padding: 6px 3px }
+  .saved-row { flex-wrap: wrap; gap: 5px; padding: 10px }
+  .saved-actions { gap: 3px }
+  .saved-actions button { font-size: 14px; padding: 0 8px }
+  .saved-info b { font-size: 16px }
+  .saved-info span { font-size: 12px }
+  .mini-menu { width: 38px; height: 38px }
+  .mini-menu .ingredient { width: 39px; height: 39px }
+  .mini-menu .ingredient + .ingredient { display: none }
+  .menu-tools { grid-template-columns: 1fr 1fr; margin-top: 13px; padding-top: 15px }
+  .library-tip { margin-top: 10px; font-size: 13px }
+}
+@media (max-width:375px) {
+  .brand { font-size: 21px; gap: 4px }
+  .history button:not(.reset) { width: 31px }
+  .history #menus { font-size: 13px; padding: 0 9px }
+  .mini-menu { display: none }
+  .menu-tools button { font-size: 13px; gap: 4px }
+}
+
+#print-view { display: none }
+.previewing .masthead, .previewing main { display: none }
+.previewing #print-view { display: block }
+.print-nav {
+  position: sticky; top: 0; z-index: 4; background: var(--paper); border-bottom: 1px solid var(--hair);
+  display: flex; justify-content: center; align-items: center; gap: 25px; padding: 14px;
+}
+#close-preview { display: flex; gap: 7px; align-items: center; min-height: 39px; color: var(--blue); font-weight: 600; border-radius: 9px; padding: 0 11px }
+#close-preview:hover { background: #eaf0ff }
+#print-scope { height: 42px; padding: 0 15px; font-size: 15px; font-weight: 600; max-width: 100%; min-width: 0 }
+.sheet {
+  font: 15px/1.35 var(--sans); font-variant-numeric: tabular-nums; background: white; color: var(--ink);
+  padding: 36px 43px; width: min(837px, 100% - 32px); margin: 25px auto; border: 1px solid var(--hair);
+  border-radius: 13px; box-shadow: 0 3px 14px #493b1810; overflow-wrap: anywhere;
+}
+.paper-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; padding-bottom: 17px; margin-bottom: 18px; border-bottom: 2px solid var(--ink); break-inside: avoid }
+.paper-brand { font: bold 20px/1.1 var(--serif); color: var(--blue); letter-spacing: -.05em; margin-bottom: 9px }
+.paper-header h1 { font-size: 38px; letter-spacing: -.05em }
+.paper-meta { display: grid; gap: 2px; text-align: right; font-size: 14px; max-width: 48% }
+.paper-meta b { font-size: 18px; line-height: 1.15; font-weight: 650 }
+.paper-warn { color: #87360c; font-weight: 600; break-inside: avoid }
+.paper-chart { --color: #7195dc; padding: 0 21px 0 0 }
+.paper-key { display: flex; gap: 15px; flex-wrap: wrap; margin-bottom: 12px; font-size: 14px; break-after: avoid }
+.paper-key > span { display: flex; align-items: center; gap: 6px }
+.paper-key i { width: 14px; height: 14px }
+.wait, .paper-bar.shifted { background: repeating-linear-gradient(130deg, #f3f2ec 0 5px, #d6d6d2 5px 6px) }
+.paper-track { display: grid; grid-template-columns: 29% 1fr; min-height: 58px; break-inside: avoid; border-bottom: 1px solid #d5d9df }
+.paper-track.axis-head { min-height: 37px; font-size: 14px; align-items: center; break-after: avoid }
+.paper-dish { display: grid; gap: 2px; align-content: center; padding: 7px 12px 7px 0 }
+.paper-dish > span { font-size: 13px; color: var(--text) }
+.paper-scale, .paper-axis { position: relative; display: flex; align-items: center }
+.paper-scale { height: 100% }
+.paper-tick { position: absolute; transform: translateX(-50%); font-size: 13px; font-weight: 600; white-space: nowrap; width: max-content }
+.paper-tick:last-child sup { right: 0; bottom: 90% }
+.paper-tick sup { font-size: 9px; position: absolute; white-space: nowrap }
+.paper-axis { background: repeating-linear-gradient(to right,#dbdfe3 0 1px, transparent 1px calc(100% / 6)); border-right: 1px solid #dbdfe3 }
+.paper-axis::after { content: ""; height: calc(100% + 1px); position: absolute; left: var(--target); border-left: 2px solid var(--blue); transform: translateX(-1px) }
+.axis-head + .paper-track .paper-axis::before { content: ""; position: absolute; top: -4px; left: var(--target); width: 8px; height: 8px; background: var(--blue); transform: translateX(-50%); border-radius: 50% }
+.paper-bar { display: flex; position: absolute; height: 30px; border-radius: 7px 0 0 7px; min-width: 3px; overflow: hidden }
+.paper-bar .segment { font-size: 13px }
+.paper-bar .short-label { font-size: 12px }
+.sheet h2 { font-size: 25px; margin: 24px 0 10px; break-after: avoid }
+.sheet table { table-layout: fixed; border-collapse: collapse; width: 100%; text-align: left; font-size: 14px }
+.sheet thead { display: table-header-group }
+.sheet tr { break-inside: avoid }
+.sheet th, .sheet td { padding: 9px 5px; border-bottom: 1px solid #d5d9df }
+.sheet th { font-weight: 650; color: var(--text); font-size: 13px; background: #f0f3f9 }
+.sheet th:first-child { width: 33px }
+.sheet th:last-child, .sheet td:last-child { text-align: right }
+.paper-steps th:nth-child(2) { width: 16% }
+.paper-steps th:nth-child(4), .paper-steps th:nth-child(5) { width: 16% }
+.paper-steps time { font-weight: 650 }
+.paper-steps .previous { font-size: 11px; white-space: normal }
+.paper-items th:nth-child(2) { width: 30% }
+.paper-items th:nth-child(4) { width: 24% }
+.paper-items td { padding-block: 14px; font-size: 16px }
+.paper-items td:nth-child(3) { font-size: 14px; color: var(--text) }
+.paper-box { display: grid; width: 17px; height: 17px; place-items: center; border: 1.5px solid #52647e; border-radius: 4px }
+.paper-box .icon { width: 14px; height: 14px }
+.paper-box.ticked { background: #e7f2e7; color: #1c643b }
+.paper-notes p { margin: 5px 0; font-size: 14px; white-space: pre-wrap; break-inside: avoid }
+@media screen and (max-width:760px) {
+  .print-nav { gap: 7px; padding: 10px }
+  #close-preview, #print-now { padding: 0 9px; font-size: 14px }
+  .print-nav .icon { display: none }
+  #print-scope { font-size: 14px; padding: 0 3px }
+  .sheet { width: calc(100% - 20px); margin: 11px auto; padding: 16px 12px; font-size: 13px }
+  .paper-header { align-items: flex-start; flex-direction: column; gap: 8px; padding-bottom: 12px }
+  .paper-header h1 { font-size: 32px }
+  .paper-meta { max-width: 100%; text-align: left; font-size: 13px }
+  .paper-meta b { font-size: 16px }
+  .paper-brand { font-size: 17px; margin-bottom: 4px }
+  .paper-chart { padding-right: 16px }
+  .paper-track { grid-template-columns: 37% 1fr }
+  .paper-tick { font-size: 11px }
+  .paper-tick:nth-child(even) { display: none }
+  .paper-tick sup { font-size: 8px; right: 0; bottom: 90% }
+  .paper-track.axis-head, .paper-key { font-size: 12px }
+  .paper-key { gap: 7px }
+  .paper-dish > span { font-size: 11px }
+  .sheet th, .sheet td, .paper-items td:nth-child(3) { font-size: 12px; padding: 8px 2px }
+  .sheet th:first-child { width: 21px }
+  .sheet .paper-steps th:nth-child(4), .sheet .paper-steps th:nth-child(5) { width: 20% }
+  .sheet .paper-steps th { font-size: 11px }
+}
+@page { margin: 13mm 12mm }
+@media print {
+  html, body, body:has(dialog[open]) { margin: 0 !important; padding: 0 !important; background: white; overflow: visible; height: auto }
+  .masthead, main, dialog, dialog[open], dialog::backdrop, .print-nav { display: none !important }
+  #print-view { display: block; print-color-adjust: exact; -webkit-print-color-adjust: exact }
+  .sheet { width: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none }
+  .sheet + .sheet { break-before: page }
+  .paper-chart { padding-right: 24px }
+}
+</style>
+</head>
+<body>
+  <svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="folder" viewBox="0 0 24 24"><path d="M3 19V5a1 1 0 0 1 1-1h5l2 3h8a2 2 0 0 1 2 2v2M3 19l2.5-8h17l-2.7 8a1 1 0 0 1-1 .9H4a1 1 0 0 1-1-.9Z"/></symbol>
+    <symbol id="printer" viewBox="0 0 24 24"><path d="M6 8V3h12v5M6 18H3V8h18v10h-3M6 14h12v7H6zM17.5 11h.5"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M4 16v4h16v-4M12 3v12m-5-5 5 5 5-5"/></symbol>
+    <symbol id="upload" viewBox="0 0 24 24"><path d="M4 16v4h16v-4M12 15V3m-5 5 5-5 5 5"/></symbol>
+    <symbol id="save" viewBox="0 0 24 24"><path d="M4 3h13l4 4v14H3V3ZM8 3v6h8V3M7 21v-8h10v8"/></symbol>
+    <symbol id="basket-icon" viewBox="0 0 24 24"><path d="M2 9h20l-3 11H5ZM7 9l4-6m6 6-4-6M9 13l.5 3.5M15 13l-.5 3.5"/></symbol>
+    <symbol id="people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a7 6 0 0 1 14 0v1M16 5a3 3 0 1 1 0 6m2 3q4 .5 4 6"/></symbol>
+    <symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="plan-icon" viewBox="0 0 24 24"><path d="M3 3v18h18M7 6h13M12 11h8m-11 5h11" stroke-width="2.3"/></symbol>
+    <symbol id="tasks" viewBox="0 0 24 24"><path d="m3 6 2 2 4-5M3 16l2 2 4-5M13 6h8m-8 10h8"/></symbol>
+    <symbol id="tick" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6" stroke-width="2.6"/></symbol>
+    <symbol id="alarm" viewBox="0 0 24 24"><path d="M12 4c-9 0-5 10-9 13h18c-4-3 0-13-9-13ZM10 20q2 3 4 0M12 4V2"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="M6 4v16l13-8Z"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></symbol>
+    <symbol id="rewind" viewBox="0 0 24 24"><path d="M3 4v6h6M3.3 10a9 9 0 1 1 1 7"/></symbol>
+    <symbol id="oven" viewBox="0 0 24 24"><rect x="3" y="2.5" width="18" height="19" rx="3"/><path d="M3 9h18M7 6h.5M11 6h.5M16 6h1M7 13h10v5H7z"/></symbol>
+    <symbol id="burner" viewBox="0 0 24 24"><path d="M12 2c1 6-7 7-7 13a7 7 0 1 0 14 0c0-2-1-5-3-7 0 2-1 3-2 3 1-3 0-7-2-9Z"/><path d="M10 19c-2-2 1-4 2-6 1 2 4 4 2 6"/></symbol>
+    <symbol id="none" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M6 18 18 6"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="m7.5 12 3 3 6-6"/></symbol>
+    <symbol id="warning" viewBox="0 0 24 24"><path d="M10.5 4a1.7 1.7 0 0 1 3 0l8 14a1.7 1.7 0 0 1-1.5 2.5H4A1.7 1.7 0 0 1 2.5 18Z"/><path d="M12 9v4m0 3v.2"/></symbol>
+    <symbol id="left" viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="copy-icon" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5a2 2 0 0 0-2-2H6a3 3 0 0 0-3 3v7a2 2 0 0 0 2 2"/></symbol>
+    <symbol id="trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3m-10 0 1 14h12l1-14m-9 4v6m4-6v6"/></symbol>
+    <symbol id="turn" viewBox="0 0 24 24"><path d="M9 4 3 10l6 6M4 10h10a6 6 0 0 1 0 12h-2" transform="translate(0 -1)"/></symbol>
+    <symbol id="note" viewBox="0 0 24 24"><path d="M4 3h16v12l-6 6H4zM14 21v-6h6M8 8h8M8 12h5"/></symbol>
+    <symbol id="clock" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9.25"/><path d="M12 6.5V12l3.75 2"/>
+    </symbol>
+    <symbol id="edit" viewBox="0 0 24 24">
+      <path d="m4 15 11.7-11.7a2.1 2.1 0 0 1 3 0l2 2a2.1 2.1 0 0 1 0 3L9 20l-6 1zM14 5l5 5M4 15l5 5"/>
+    </symbol>
+    <symbol id="cloche" viewBox="0 0 24 24">
+      <path d="M1 18h22M4 21h16M3 15a9 9 0 0 1 18 0ZM12 6V3M10.5 3h3"/>
+    </symbol>
+  </svg>
+
+  <header class="masthead">
+    <div class="wrap mast-inner">
+      <div class="brand">
+        <svg viewBox="0 0 54 54" class="mark" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round">
+          <path stroke-width="4" d="M34 6.8a21.7 21.7 0 1 0 12.4 12.7"/>
+          <path stroke-width="3.2" d="M26 9.5V12M9 27h2.5M40.5 27H43M26 42v2.5M17 21l9 6"/>
+          <g transform="rotate(42 26 27)" fill="currentColor" stroke="none">
+            <ellipse cx="26" cy="6" rx="5.6" ry="8.5"/>
+            <path d="M24.7 10h2.6l1.2 17a2.5 2.5 0 0 1-5 0Z"/>
+          </g>
+        </svg>
+        Simmerquay
+      </div>
+      <nav class="modes" aria-label="Planner views">
+        <button id="schedule-mode" type="button" aria-pressed="true" aria-controls="schedule-view"><svg class="icon" aria-hidden="true"><use href="#plan-icon"/></svg>Schedule</button>
+        <button id="cook-mode" type="button" aria-pressed="false" aria-controls="cook-view"><svg class="icon" aria-hidden="true"><use href="#tasks"/></svg>Cook mode</button>
+        <button id="shopping-mode" type="button" aria-pressed="false" aria-controls="shopping-view"><svg class="icon" aria-hidden="true"><use href="#basket-icon"/></svg>Shopping</button>
+      </nav>
+      <div class="history">
+        <button id="undo" type="button" aria-label="Undo" title="Undo (Ctrl+Z)"><svg class="icon" aria-hidden="true"><use href="#turn"/></svg></button>
+        <button id="redo" type="button" aria-label="Redo" title="Redo (Ctrl+Shift+Z)"><svg class="icon" aria-hidden="true"><use href="#turn"/></svg></button>
+      <button id="reset" type="button" class="reset" aria-label="Reset plan" title="Reset plan">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M3.3 10a9 9 0 1 1 1 7"/></svg>
+        <span>Reset plan</span>
+      </button>
+        <button id="print-menu" type="button" aria-label="Print preview" title="Print timeline and shopping list"><svg class="icon" aria-hidden="true"><use href="#printer"/></svg></button>
+        <button id="menus" type="button" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#folder"/></svg>Menus</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div id="storage-warning" role="status" hidden></div>
+    <div id="schedule-view">
+    <section class="intro" aria-labelledby="page-title">
+      <div class="summary">
+        <h1 id="page-title">Dinner planner</h1>
+        <div class="facts">
+          <span><svg class="icon" aria-hidden="true"><use href="#cloche"/></svg><span id="dish-count"></span></span>
+          <span><svg class="icon" aria-hidden="true"><use href="#clock"/></svg><span id="total"></span></span>
+        </div>
+      </div>
+
+      <svg class="cocotte" viewBox="0 0 244 166" aria-hidden="true" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.8">
+        <!-- Shadow, herb sprig and enamel handles -->
+        <path stroke="none" fill="#e7dfc9" d="M26 139q26-9 95-9t99 9q20 13-84 15t-110-15"/>
+        <g transform="rotate(-6 130 90)">
+          <path d="M64 85q-27-12-34-4-10 15 35 17l-2-7q-25-3-24-6 0-3 23 5m123-3q28-14 37-7 12 13-35 19v-7q32-6 26-9-3-2-26 8" fill="currentColor"/>
+          <path d="M55 71q2 46 12 59 12 15 61 15t54-16q9-22 10-58" fill="#2754cf"/>
+          <path d="M61 87q21 13 125 2l-5 34q-3 14-50 17-44 1-59-11-6-4-11-42Z" stroke="none" fill="#3868e6"/>
+          <path d="M68 113q6 23 9 12M181 98l-4 23" stroke="#fff9e8" stroke-width="3"/>
+          <path d="M77 130q20 10 54 8m30-5q13-2 15-7" stroke="#d4e4ff" stroke-width="2"/>
+          <ellipse cx="123.5" cy="71" rx="71" ry="13" fill="#fffdf3"/>
+          <ellipse cx="123.5" cy="71" rx="64" ry="8.5" fill="#133baf"/>
+          <path d="M65 70q7-4 26-4M83 100l1 11m6-11 1 5" stroke="#e9f4ff" stroke-width="2.8"/>
+          <path d="M59 83q20 9 66 8t61-8" stroke="#e9f4ff" stroke-width="2.1"/>
+          <path d="M98 123q13 5 38 3" stroke-width="2"/>
+          <!-- Tilted lid -->
+          <g transform="rotate(-12 105 53)">
+            <path d="M32 63q12-22 65-25t71 22q5 7-68 9T32 63Z" fill="#fcfbef"/>
+            <path d="M40 60q20-15 58-15 41 0 64 14" stroke-width="2"/>
+            <path d="M27 63q3-5 70-6t75 4q6 8-69 11-68 0-76-9Z" fill="#2858ce"/>
+            <path d="M45 62q42-3 96-2" stroke="#fffdee" stroke-width="2.3"/>
+            <path d="M87 36q-9-2-7-8 3-6 18-6 15 0 16 6t-10 8v4q-5 3-16 0Z" fill="#ffbf3f"/>
+            <path d="M85 28q4-3 15-3" stroke="#fff9e8" stroke-width="2"/>
+            <path d="M63 51l-4 4m11-6-6 6m12-7-5 7m11-8-4 6" stroke-width="1.75"/>
+          </g>
+        </g>
+        <path d="M171 50c15-14-12-17 1-37m15 43c16-16-5-21 7-34m-39 14c-8-14 2-17 2-25" stroke-width="3.2"/>
+        <path d="m33 46-8-8m19 2-4-12m-13 30-10-2m192-7 9-8m-7 19 14-2" stroke-width="3.2"/>
+        <g stroke-width="2.2">
+          <path d="M16 143q19-15 58-19M27 136q1-18 15-22 2 11-15 22Zm14-6q6-15 22-18-3 13-22 18Zm11-3q10-11 24-11-4 9-24 11Zm-7 3q16-2 28 7-13 3-28-7Zm-18 7q16-6 28 4-16 5-28-4Z" fill="#fffcf0"/>
+          <path d="M181 142q20-11 33-11m-21 6q3-15 19-17-2 11-19 17Zm4-1q17-6 27 1-13 7-27-1Z" fill="#fffcf0"/>
+        </g>
+      </svg>
+
+      <div class="target" role="group" aria-labelledby="target-label">
+        <label id="target-label" for="serve-time">Serve at</label>
+        <div class="adjust">
+          <button type="button" id="earlier" aria-label="Serve 15 minutes earlier" title="15 minutes earlier">−15</button>
+          <label class="time-field">
+            <input id="serve-time" aria-labelledby="target-label" aria-describedby="target-hint" type="text" inputmode="numeric" autocomplete="off" maxlength="5" spellcheck="false">
+            <svg class="icon" aria-hidden="true"><use href="#edit"/></svg>
+          </label>
+          <button type="button" id="later" aria-label="Serve 15 minutes later" title="15 minutes later">+15</button>
+        </div>
+        <span class="sr" id="target-hint">Enter a 24-hour time such as 19:00 or 1900.</span>
+        <span id="time-error" role="alert"></span>
+      </div>
+    </section>
+
+    <section class="timeline" aria-labelledby="timeline-title">
+      <div class="toolbar">
+        <h2 id="timeline-title">Cooking timeline</h2>
+        <div id="resource-ok" hidden></div>
+        <button class="primary" type="button" id="add-dish" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#plus"/></svg>Add dish</button>
+      </div>
+      <div id="bookings" aria-live="polite"></div>
+      <div class="chart-head">
+        <div class="legend" aria-label="Phase key">
+          <span><i class="swatch prep"></i>Prep</span>
+          <span><i class="swatch cook"></i>Cooking</span>
+          <span><i class="swatch rest"></i>Rest</span>
+          <span id="hold-key" hidden><i class="swatch hold"></i>Hold</span>
+        </div>
+        <div class="axis" aria-hidden="true">
+          <div class="serve-flag"><svg class="icon"><use href="#cloche"/></svg>Serve</div>
+          <div id="ticks"></div>
+        </div>
+      </div>
+      <div class="tracks">
+        <div id="dish-list"></div>
+        <div class="guide" aria-hidden="true"></div>
+      </div>
+      <div id="empty" hidden>Add a dish to start your timeline.</div>
+    </section>
+
+    <section class="sequence" aria-labelledby="order-title">
+      <h2 id="order-title">Start order</h2>
+      <ol id="order"></ol>
+    </section>
+    </div>
+    <section id="cook-view" hidden aria-labelledby="cook-heading">
+      <div class="cook-header">
+        <h1 id="cook-heading">Cooking checklist</h1>
+        <div class="cook-target">
+          <span>Serve at <strong id="cook-serve"></strong></span>
+          <button type="button" id="delay-five" title="Move unfinished steps and dinner 5 minutes later">
+            <svg class="icon" aria-hidden="true"><use href="#clock"/></svg>+5 min delay
+          </button>
+        </div>
+      </div>
+      <div id="cook-warning" hidden></div>
+      <div class="focus-card">
+        <div class="focus-main">
+          <div class="focus-art" id="next-art" aria-hidden="true"></div>
+          <div class="next-copy" aria-live="polite">
+            <div class="step-kicker"><span id="next-label">Up next</span><strong id="next-time"></strong></div>
+            <h2 id="next-action"></h2>
+            <div id="next-detail"></div>
+            <div id="next-note" hidden></div>
+          </div>
+          <button type="button" id="mark-done"><svg class="icon" aria-hidden="true"><use href="#tick"/></svg>Mark done</button>
+        </div>
+        <div id="clock-panel">
+          <div class="clock-display">
+            <svg class="icon" aria-hidden="true"><use href="#clock"/></svg>
+            <span id="clock-label">Countdown to next step</span>
+            <span id="countdown" role="timer" aria-live="off"></span>
+          </div>
+          <div class="timer-actions">
+            <button type="button" id="toggle-clock"><svg class="icon" aria-hidden="true"><use href="#play"/></svg><span>Start clock</span></button>
+            <button type="button" id="reset-clock" aria-label="Reset clock" title="Reset clock" disabled><svg class="icon" aria-hidden="true"><use href="#rewind"/></svg></button>
+            <button type="button" id="chime" aria-pressed="false" title="Chime when the next step is due"><svg class="icon" aria-hidden="true"><use href="#alarm"/></svg><span>Chime off</span></button>
+          </div>
+        </div>
+      </div>
+      <div id="delay-note" role="status" hidden></div>
+      <div class="step-card">
+        <div class="steps-header">
+          <h2>All steps</h2>
+          <div class="progress-info">
+            <progress id="progress" max="1" value="0" aria-label="Steps completed"></progress>
+            <span id="progress-text"></span>
+          </div>
+        </div>
+        <ol id="step-list"></ol>
+      </div>
+      <div class="cook-footer">
+        <button type="button" id="back-schedule"><svg class="icon" aria-hidden="true"><use href="#left"/></svg>Back to schedule</button>
+        <button type="button" id="clear-steps">Clear checks</button>
+      </div>
+    </section>
+    <section id="shopping-view" hidden aria-labelledby="shopping-heading">
+      <div class="shop-header">
+        <div>
+          <h1 id="shopping-heading">Shopping list</h1>
+          <div class="facts">
+            <span><svg class="icon" aria-hidden="true"><use href="#basket-icon"/></svg><span id="item-count"></span></span>
+            <span><svg class="icon" aria-hidden="true"><use href="#cloche"/></svg><span id="shop-dish-count"></span></span>
+          </div>
+        </div>
+        <svg xmlns="http://www.w3.org/2000/svg" class="basket" viewBox="0 0 220 140" aria-hidden="true" fill="none" stroke="#172c4a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="#e9a024" stroke-width="3.5" d="M22 44l-9-5m9 17-13-1m179-36 5-10m4 20 10-6"/>
+  <g transform="rotate(-3 110 75)">
+    <path fill="#2854c9" d="M44 70C49 32 71 6 107 6c38 0 60 21 68 64h-10c-6-34-25-55-58-55-29 0-48 21-53 55Z"/>
+    <path stroke="#fff9e8" stroke-width="2.3" d="M60 36Q77 8 109 10m10 1 7 2"/>
+    <path fill="#133b99" d="M24 64q7-11 84-10 78 0 86 10v12H24Z"/>
+    <g stroke-width="2.1">
+      <path fill="#64a348" d="M54 46 36 29q-17 1-13-8-12-10 2-10 5-11 10 1 9-6 7 10l15 19Z"/>
+      <path fill="#94bc49" d="m60 37-6-15q-12-8-3-12 0-10 8-5 8-5 7 6 10 4-5 12l5 14Z"/>
+      <path stroke="#e6ef9c" d="M29 17l11 11m-9-4-4-1m30-13 1 9"/>
+      <path fill="#f3712c" d="M57 71Q39 54 35 42q-3-8 6-10 13-2 42 38Z"/>
+      <path fill="#ff9636" d="M68 73Q47 42 52 33q4-8 14-4 9 3 19 43Z"/>
+      <path stroke="#fff1b1" stroke-width="3.3" d="M39 39q0-3 5-3m12 4q-1-8 5-8"/>
+      <path stroke="#943b22" d="M41 51l5-3m11-2 6-3m7-5 3-1M53 62l4-3M64 59l7-4"/>
+      <path fill="#468c56" d="M123 63q-11-15-6-23-9-12 2-13 5-11 11-2 13-2 7 13l4 24Z"/>
+      <path fill="#8ebc4c" d="M137 64q-10-12-3-23-6-15 5-15-1-15 11-10 11-12 15 1 14 2 4 15 6 9-6 16l-7 15Z"/>
+      <path fill="#58a358" d="M151 68q-1-19 15-24 0-15 14-10 10-8 14 2 13 3 1 14 4 8-10 9l-16 10Z"/>
+      <path stroke="#e7ed9f" stroke-width="2.7" d="M144 56q1-19 13-34m-9 17-6-8m3 17 15-11m3 24q9-12 25-20m-11 7 1-8m-7 14 15-2m-56-7-6-13"/>
+      <path fill="#f36642" d="M78 70Q63 44 87 36q7-3 14 1 23-5 28 12 3 11-6 24Z"/>
+      <path fill="#cf4835" stroke="none" d="M121 41q8 17-25 28l25 4q13-19 0-32Z"/>
+      <path stroke="#ffe0ab" stroke-width="3.7" d="M80 53q0-6 6-9"/>
+      <path fill="#568b38" d="M96 35q-7-8-13-6l8 9-8 2q8 4 15-1l6 8 1-8q7 2 14-5l-15 1 6-9-10 6q-3-12-7-10Z"/>
+      <path fill="#ffce39" d="M48 59q5-13 21-10 10-8 11 2 13 4 15 20L47 76q-7-4-3-13Z"/>
+      <path stroke="#fff6bb" stroke-width="3.6" d="M54 60q4-6 13-6"/>
+      <path stroke="#ba721c" d="M75 61h.6m5 3h.7m-11 0h.3"/>
+      <path fill="#ffbc27" d="M112 73a26 26 0 1 1 51 3Z"/>
+      <path fill="#ffdc53" stroke="#fff7d6" stroke-width="3.6" d="M117 70a21 21 0 1 1 41 3Z"/>
+      <path stroke="#fff7d6" stroke-width="2.7" d="m119 56 18 10-6-20m6 20 11-18m-11 18 20-5m-20 5-14 8"/>
+    </g>
+    <path fill="#2453ca" d="M28 70q6 32 17 52 2 4 11 5 54 9 107 0 8-1 11-7 9-19 16-50Z"/>
+    <path fill="#3868e6" stroke="none" d="M33 76q50 11 145 3l-12 38q-3 7-14 8-53 6-96-1-8-1-10-9Z"/>
+    <g stroke="#133b95" stroke-width="2.9">
+      <path d="M34 88q76 12 150 0m-146 13q68 12 142 0m-137 13q61 12 131 0"/>
+      <path d="m50 77 13 50M74 78l7 51M97 79l2 51m22-51-2 51m26-52-7 51m31-52-13 50"/>
+    </g>
+    <g fill="#7399fd" stroke="#173364" stroke-width="1.6">
+      <path d="m44 79 13 1 4 15-13-2Zm45 3 15 1 1 15-14-1Zm48 1 15-1-2 15-15 1Z"/>
+      <path d="m69 93 14 1 2 16-14-1Zm45 2 14-1-1 16-14 1Zm44-3 14-2-4 16-14 2Z"/>
+      <path d="m52 103 13 2 4 14-13-2Zm39 4 15 1v15l-14-1Zm43 1 14-1-2 15-14 1Z"/>
+    </g>
+    <path stroke="#fff9e8" stroke-width="2.4" d="m49 83 2 6m43-2 .4 6m47-6-.7 6M74 97l1 7m44-5-.3 6m43-9-1 5m-103 7 1 5m37-1v6m42-6-.5 6"/>
+    <path fill="#2854cf" d="M23 63q84 13 171 0 5 1 2 10-2 5-7 5-81 12-161 0-7-1-7-10-1-4 2-5Z"/>
+    <path stroke="#fff9e8" stroke-width="2.7" d="M28 69q64 10 131 3m10-1 13-2"/>
+    <g fill="#ffbd36" stroke-width="2.2">
+      <circle cx="45" cy="73" r="6.3"/>
+      <circle cx="173" cy="73" r="6.3"/>
+    </g>
+    <path stroke="#fff9e8" stroke-width="2.5" d="m42 72 2-2m126 2 2-2"/>
+  </g>
+</svg>
+
+        <div class="portions">
+          <label for="servings"><svg class="icon" aria-hidden="true"><use href="#people"/></svg>Servings</label>
+          <div class="serving-control">
+            <button type="button" id="fewer" aria-label="One fewer serving"><svg class="icon" aria-hidden="true"><use href="#minus"/></svg></button>
+            <input id="servings" type="number" min="1" max="999" step="1" inputmode="numeric" autocomplete="off" required>
+            <button type="button" id="more" aria-label="One more serving"><svg class="icon" aria-hidden="true"><use href="#plus"/></svg></button>
+          </div>
+        </div>
+      </div>
+      <div class="shop-switch">
+        <button type="button" id="show-list" aria-pressed="true">Shopping list</button>
+        <button type="button" id="show-dishes" aria-pressed="false">Edit by dish</button>
+      </div>
+      <div class="shopping-layout">
+        <section class="shop-card" aria-label="Combined shopping list">
+          <div class="shop-title">
+            <div class="progress-info">
+              <span id="shopping-status" role="status"></span>
+              <progress id="shopping-progress" value="0" max="1" aria-label="Shopping progress"></progress>
+            </div>
+            <button id="clear-shopping" type="button">Clear checks</button>
+          </div>
+          <ul id="shopping-rows"></ul>
+          <p id="shopping-empty" hidden></p>
+        </section>
+        <section class="breakdown shop-card" aria-labelledby="breakdown-heading">
+          <div class="shop-title"><h2 id="breakdown-heading">By dish</h2><button id="shop-add-dish" type="button"><svg class="icon" aria-hidden="true"><use href="#plus"/></svg>Add dish</button></div>
+          <div id="by-dish"></div>
+        </section>
+      </div>
+      <div class="cook-footer">
+        <button type="button" id="shopping-back"><svg class="icon" aria-hidden="true"><use href="#left"/></svg>Back to schedule</button>
+      </div>
+    </section>
+    <div class="sr" role="status" id="changes"></div>
+  </main>
+
+  <dialog id="library" aria-labelledby="library-title">
+    <div class="dialog-body">
+      <div class="dialog-heading">
+        <h2 id="library-title">My menus</h2>
+        <button type="button" id="close-library" class="close" aria-label="Close menus"><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button>
+      </div>
+      <div class="save-block">
+        <form id="save-form" novalidate>
+          <label for="menu-name">Menu name</label>
+          <div class="name-row">
+            <input id="menu-name" autocomplete="off" placeholder="Sunday supper" maxlength="60" required>
+            <button type="submit" class="primary" id="save-menu"><svg class="icon" aria-hidden="true"><use href="#save"/></svg><span>Save menu</span></button>
+          </div>
+        </form>
+        <div id="save-state"></div>
+      </div>
+      <div id="library-message" role="status" hidden></div>
+      <div class="saved-header">
+        <h3>Saved menus</h3>
+        <button type="button" id="new-menu"><svg class="icon" aria-hidden="true"><use href="#plus"/></svg>New menu</button>
+      </div>
+      <div id="saved-menus"></div>
+      <div class="menu-tools">
+        <button type="button" id="download-menu"><svg class="icon" aria-hidden="true"><use href="#download"/></svg>Download file</button>
+        <button type="button" id="import-menu"><svg class="icon" aria-hidden="true"><use href="#upload"/></svg>Import file</button>
+        <button type="button" id="menu-print"><svg class="icon" aria-hidden="true"><use href="#printer"/></svg>Print</button>
+        <button type="button" id="example-menu"><svg class="icon" aria-hidden="true"><use href="#cloche"/></svg>Example</button>
+      </div>
+      <p class="library-tip">Saved menus stay in this browser. Download an editable file to keep a backup or use another device.</p>
+      <input id="menu-file" type="file" accept=".json,application/json" hidden>
+    </div>
+  </dialog>
+
+  <section id="print-view" aria-label="Print preview">
+    <div class="print-nav">
+      <button type="button" id="close-preview"><svg class="icon" aria-hidden="true"><use href="#left"/></svg>Back</button>
+      <select id="print-scope" aria-label="Pages to print">
+        <option value="both">Timeline &amp; shopping list</option>
+        <option value="schedule">Timeline only</option>
+        <option value="shopping">Shopping list only</option>
+      </select>
+      <button type="button" id="print-now" class="primary"><svg class="icon" aria-hidden="true"><use href="#printer"/></svg>Print</button>
+    </div>
+    <div id="sheets"></div>
+  </section>
+
+  <dialog id="picker" aria-labelledby="picker-heading">
+    <div class="dialog-body">
+      <div class="dialog-heading">
+        <h2 id="picker-heading">Add a dish</h2>
+        <button class="close" type="button" aria-label="Close choices" id="close-picker"><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button>
+      </div>
+      <h3>Quick add</h3>
+      <div id="quick-add"></div>
+      <button class="primary" type="button" id="add-custom"><svg class="icon" aria-hidden="true"><use href="#plus"/></svg>Custom dish</button>
+    </div>
+  </dialog>
+
+  <dialog id="editor" aria-labelledby="editor-heading">
+    <form id="dish-form" novalidate>
+      <div class="dialog-body">
+        <div class="dialog-heading">
+          <h2 id="editor-heading">Edit dish</h2>
+          <button class="close" type="button" aria-label="Close editor" id="close-editor"><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button>
+        </div>
+        <div class="identity">
+          <span id="spot"></span>
+          <label for="dish-name">Dish name
+            <input id="dish-name" maxlength="48" autocomplete="off" placeholder="Name your dish" required>
+          </label>
+        </div>
+        <div class="editor-switch">
+          <button type="button" id="edit-timing" aria-pressed="true" aria-controls="timing-panel">Timing &amp; details</button>
+          <button type="button" id="edit-ingredients" aria-pressed="false" aria-controls="ingredients-panel">Ingredients</button>
+        </div>
+        <div id="timing-panel">
+        <div class="phase-heading"><h3>Timing</h3><span id="preview-time"></span></div>
+        <div id="preview-bar" aria-hidden="true"></div>
+        <div id="phase-fields"></div>
+        <div class="equipment">
+          <label for="resource">Cooking appliance<select id="resource"></select></label>
+          <label for="hold">Finish early
+            <span class="amount"><input id="hold" type="number" min="0" max="1440" step="1" autocomplete="off" inputmode="numeric" required aria-label="Finish early in minutes">min</span>
+          </label>
+        </div>
+        <div id="equipment-hint" aria-live="polite"></div>
+        <div id="form-error" role="alert"></div>
+        <fieldset><legend>Food icon</legend><div class="choices" id="food-icons"></div></fieldset>
+        <fieldset><legend>Bar color</legend><div class="choices" id="bar-colors"></div></fieldset>
+        <label for="notes">Notes <span class="optional">Optional</span>
+          <textarea id="notes" rows="2" maxlength="1000" placeholder="Add a reminder or recipe detail…"></textarea>
+        </label>
+        </div>
+        <div id="ingredients-panel" hidden>
+          <h3 id="ingredients-for"></h3>
+          <p>Use decimals or fractions such as 1/2. Leave the unit blank for whole items.</p>
+          <div class="ingredient-line column-names" aria-hidden="true"><span>Ingredient</span><span>Amount</span><span>Unit</span></div>
+          <div id="ingredient-fields"></div>
+          <button type="button" id="add-ingredient"><svg class="icon" aria-hidden="true"><use href="#plus"/></svg>Add ingredient</button>
+          <div id="ingredient-error" role="alert"></div>
+        </div>
+      </div>
+      <div class="actions">
+        <button type="button" id="duplicate" title="Duplicate dish" aria-label="Duplicate dish"><svg class="icon" aria-hidden="true"><use href="#copy-icon"/></svg><span>Duplicate</span></button>
+        <button type="button" id="delete" title="Delete dish" aria-label="Delete dish"><svg class="icon" aria-hidden="true"><use href="#trash"/></svg><span>Delete</span></button>
+        <button type="button" id="cancel">Cancel</button>
+        <button type="submit" class="primary" id="save-dish">Save changes</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+  (() => {
+    "use strict";
+    const presets = {
+  potatoes: [["Potatoes", 800, "g"], ["Olive oil", 2, "tbsp"], ["Rosemary", 2, "sprig"]],
+  beans: [["Green beans", 320, "g"], ["Olive oil", 1, "tbsp"], ["Garlic", 1, "clove"]],
+  salmon: [["Salmon", 4, "fillet"], ["Lemons", 1, ""], ["Butter", 20, "g"]],
+  lemon: [["Lemons", 1, ""], ["Butter", 40, "g"], ["Cream", 100, "ml"]],
+  rice: [["Rice", 280, "g"], ["Butter", 20, "g"]],
+  carrots: [["Carrots", 400, "g"], ["Olive oil", 1, "tbsp"]]
+};
+
+const validServings = n => Number.isInteger(n) && n >= 1 && n <= 999;
+const clean = text => text.trim().replace(/\s+/gu, " ");
+const folded = text => clean(text).normalize("NFC").toLowerCase();
+const unitForms = new Map([
+  ["g", ["gram","grams"]], ["kg", ["kilogram","kilograms"]],
+  ["ml", ["milliliter","milliliters","millilitre","millilitres"]],
+  ["l", ["liter","liters","litre","litres"]], ["tsp", ["teaspoon","teaspoons"]],
+  ["tbsp", ["tablespoon","tablespoons"]], ["oz", ["ounce","ounces"]],
+  ["lb", ["lbs","pound","pounds"]]
+]);
+const countUnits = ["clove","fillet","sprig","cup","piece","slice","can","bunch","pinch"];
+function singular(unit) {
+  if (clean(unit) === "T") return "tbsp";
+  if (clean(unit) === "t") return "tsp";
+  const lower = folded(unit);
+  for (const [key, variants] of unitForms) if (lower === key || variants.includes(lower)) return key;
+  for (const word of countUnits) if (lower === word || lower === plural(word)) return word;
+  return clean(unit);
+}
+function plural(unit) {
+  return unit + (unit.endsWith("ch") ? "es" : "s");
+}
+
+function ingredientsFor(id) {
+  const base = id.replace(/-\d+$/, "");
+  if (!Object.hasOwn(presets, base)) return [];
+  return presets[base].map(([name, quantity, unit]) => ({ name, quantity, unit, servings: 4 }));
+}
+
+function readIngredients(dish) {
+  if (dish.ingredients === undefined) return ingredientsFor(dish.id);
+  if (!Array.isArray(dish.ingredients)) throw new TypeError("Invalid ingredient list.");
+  return dish.ingredients.map(({name, quantity, unit = "", servings = 4}) => {
+    if (typeof name !== "string" || !clean(name) || name.length > 60 || typeof unit !== "string" || unit.length > 20 ||
+        !validServings(servings) || !Number.isFinite(quantity) || quantity <= 0 || quantity > 1e12) {
+      throw new TypeError("Invalid ingredient.");
+    }
+    return { name: clean(name), quantity, unit: singular(unit), servings };
+  });
+}
+
+// Keep each amount at the serving count used when it was entered. Combine full
+// precision amounts, then format just once at the edge of the interface.
+const amountFor = (item, count) => item.quantity * count / item.servings;
+function shoppingRows(model) {
+  const groups = new Map();
+  for (const dish of model.dishes) {
+    for (const item of dish.ingredients) {
+      const key = JSON.stringify([folded(item.name), folded(item.unit)]);
+      if (!groups.has(key)) groups.set(key, {key, name: item.name, unit: item.unit, quantity: 0, sources: []});
+      const group = groups.get(key);
+      group.quantity += amountFor(item, model.servings);
+      if (!group.sources.includes(dish)) group.sources.push(dish);
+    }
+  }
+  return [...groups.values()].sort((a,b) => b.sources.length - a.sources.length);
+}
+
+function pruneShopping(model) {
+  const active = new Set(shoppingRows(model).map(row => row.key));
+  model.shopping.checked = model.shopping.checked.filter(key => active.has(key));
+}
+
+const fractions = { "⅛": [1,8], "¼": [1,4], "⅓": [1,3], "⅜": [3,8], "½": [1,2], "⅝": [5,8], "⅔": [2,3], "¾": [3,4], "⅞": [7,8] };
+function formatAmount(value, editing = false) {
+  const number = Math.floor(value);
+  for (const [glyph, [top,bottom]] of Object.entries(fractions)) {
+    if (Math.abs(value - number - top / bottom) < 1e-8) {
+      if (editing) return (number ? number + " " : "") + top + "/" + bottom;
+      return (number || "") + glyph;
+    }
+  }
+  const digits = value < 0.01 ? Math.min(12, Math.ceil(-Math.log10(value)) + 1) : 2;
+  const text = value.toLocaleString("en-US", {maximumFractionDigits: digits, useGrouping: !editing});
+  return text === "0" && value > 0 ? (editing ? String(value) : "<0.01") : text;
+}
+
+function readAmount(input) {
+  const text = clean(input).replace(",", ".").replace(/⁄/g, "/");
+  const glyph = text.slice(-1);
+  if (Object.hasOwn(fractions, glyph)) {
+    const whole = text.slice(0,-1).trim();
+    const [top, bottom] = fractions[glyph];
+    return /^\d*$/.test(whole) ? Number(whole) + top / bottom : NaN;
+  }
+  const parts = /^(?:(\d+) )?(\d+)\s*\/\s*(\d+)$/.exec(text);
+  if (parts) return Number(parts[1] || 0) + Number(parts[2]) / Number(parts[3]);
+  return /^(?:\d+\.?\d*|\.\d+)$/.test(text) ? Number(text) : NaN;
+}
+
+function unitFor(unit, quantity) {
+  return Math.abs(quantity - 1) > 1e-9 && countUnits.includes(unit) ? plural(unit) : unit;
+}
+
+const DAY = 24 * 60;
+const MAX_MINUTES = DAY;
+const colors = {
+  saffron: "#ffbf3e", green: "#59b67d", coral: "#ff826d",
+  iris: "#a99bef", sky: "#6bbfe8", rose: "#ef87ae", teal: "#48bdb0"
+};
+const icons = {
+  potatoes: "Roast potatoes", beans: "Green beans", salmon: "Salmon",
+  lemon: "Lemon sauce", rice: "Rice", carrots: "Carrots", dish: "Serving dish"
+};
+const phases = { prep: "Prep", cook: "Cooking", rest: "Rest" };
+const phaseKeys = Object.keys(phases);
+const totalMinutes = dish => dish.prep + dish.cook + dish.rest;
+const resources = ["Oven", "Burner 1", "Burner 2", "None"];
+const appliances = { potatoes: "Oven", beans: "Burner 1", salmon: "Burner 2", lemon: "Burner 1" };
+function defaultResource(id, icon) {
+  const base = id.replace(/-\d+$/, "");
+  return (Object.hasOwn(appliances, base) ? appliances[base] : appliances[icon]) || "None";
+}
+function recipe(icon, color, prep, cook, rest) {
+  return { id: icon, name: icons[icon], icon, color, prep, cook, rest, minutes: prep + cook + rest, notes: "",
+    resource: defaultResource(icon, icon), hold: 0, ingredients: ingredientsFor(icon) };
+}
+const example = {
+  version: 6, name: "", serve: "19:00", cooking: { delay: 0, done: {} }, servings: 4, shopping: {checked: []},
+  dishes: [recipe("potatoes", "saffron", 0, 45, 0), recipe("beans", "green", 0, 15, 0), recipe("salmon", "coral", 0, 20, 0)]
+};
+const quick = [recipe("lemon", "iris", 5, 10, 3), recipe("rice", "sky", 2, 15, 5), recipe("carrots", "teal", 5, 20, 0)];
+const templates = [...quick, ...example.dishes];
+function availableId(id, dishes) {
+  const taken = new Set(dishes.map(item => item.id));
+  if (!taken.has(id)) return id;
+  for (let i = 2; ; i++) if (!taken.has(id + "-" + i)) return id + "-" + i;
+}
+
+const copy = data => JSON.parse(JSON.stringify(data));
+const pad = n => String(n).padStart(2, "0");
+
+function clock(minutes) {
+  const local = ((minutes % DAY) + DAY) % DAY;
+  return pad(Math.floor(local / 60)) + ":" + pad(local % 60);
+}
+
+function asMinutes(text) {
+  const parts = /^(\d{1,2}):?([0-5]\d)$/.exec(text);
+  if (!parts || Number(parts[1]) > 23) return null;
+  return Number(parts[1]) * 60 + Number(parts[2]);
+}
+
+function validDuration(value) {
+  return Number.isInteger(value) && value >= 1 && value <= MAX_MINUTES;
+}
+
+function readPlan(input) {
+  const target = asMinutes(input?.serve);
+  if (target === null || !Array.isArray(input?.dishes)) throw new TypeError("Invalid dinner plan.");
+  const ids = new Set();
+  const dishes = input.dishes.map(source => {
+    const {id, name} = source;
+    if (typeof id !== "string" || !/^[a-z][a-z0-9-]*$/.test(id) || ids.has(id) ||
+        typeof name !== "string" || !name.trim()) throw new TypeError("Invalid dish.");
+    ids.add(id);
+    const defaults = templates.find(dish => dish.id === id);
+    const icon = typeof source.icon === "string" && Object.hasOwn(icons, source.icon) ? source.icon : defaults?.icon || "dish";
+    const color = typeof source.color === "string" && Object.hasOwn(colors, source.color) ? source.color : defaults?.color || "sky";
+    const prep = source.prep ?? 0;
+    const rest = source.rest ?? 0;
+    const cook = source.cook ?? source.minutes;
+    const minutes = prep + cook + rest;
+    if (![prep,cook,rest].every(n => Number.isInteger(n) && n >= 0) || !validDuration(minutes)) {
+      throw new TypeError("Invalid phase duration.");
+    }
+    const resource = source.resource ?? defaultResource(id, icon);
+    const hold = source.hold ?? 0;
+    if (!resources.includes(resource) || !Number.isInteger(hold) || hold < 0 || hold > DAY) {
+      throw new TypeError("Invalid appliance or hold time.");
+    }
+    const ingredients = readIngredients(source);
+    return { id, name: name.trim().slice(0, 48), icon, color, prep, cook, rest, minutes, notes: String(source.notes ?? "").slice(0, 1000), resource, hold, ingredients };
+  });
+  const delay = input.cooking?.delay ?? 0;
+  if (!Number.isSafeInteger(delay) || delay < 0 || delay > 365 * DAY) throw new TypeError("Invalid delay.");
+  const done = {};
+  for (const [id, at] of Object.entries(input.cooking?.done ?? {})) {
+    if (/^(serve|[a-z][a-z0-9-]*-(prep|cook|rest|hold))$/.test(id) &&
+        Number.isSafeInteger(at) && at >= 0 && at <= delay) done[id] = at;
+  }
+  const servings = input.servings ?? 4;
+  const checked = input.shopping?.checked ?? [];
+  if (!validServings(servings) || !Array.isArray(checked)) throw new TypeError("Invalid shopping list.");
+  const name = typeof input.name === "string" ? clean(input.name).slice(0, 60) : "";
+  const result = { version: 6, name, serve: clock(target), cooking: { delay, done }, servings, shopping: { checked: [...new Set(checked)] }, dishes };
+  pruneChecks(result);
+  pruneShopping(result);
+  return result;
+}
+
+function intervals(dish, serve) {
+  let time = serve - totalMinutes(dish) - dish.hold;
+  return phaseKeys.map(key => {
+    const start = time;
+    time += dish[key];
+    return { key, start, end: time, minutes: dish[key] };
+  });
+}
+
+function dishParts(dish, serve) {
+  const parts = intervals(dish, serve);
+  if (dish.hold) parts.push({key: "hold", minutes: dish.hold, start: serve - dish.hold, end: serve});
+  return parts.filter(part => part.minutes);
+}
+
+function pruneChecks(plan) {
+  const active = new Set(plan.dishes.flatMap(d => dishParts(d, 0).map(part => d.id + "-" + part.key)));
+  const {done} = plan.cooking;
+  for (const id of Object.keys(done)) if (id !== "serve" && !active.has(id)) delete done[id];
+  if (!active.size || [...active].some(id => !Object.hasOwn(done, id))) delete done.serve;
+}
+
+// Each check captures the accumulated delay at that step. Subsequent delays move
+// the target and open work, keeping checked steps at their earlier clock times.
+function scheduledDish(dish, serve, {delay, done}) {
+  const parts = dishParts(dish, serve).map(part => {
+    const id = dish.id + "-" + part.key;
+    const checked = Object.hasOwn(done, id);
+    const lag = checked ? delay - done[id] : 0;
+    return { ...part, id, checked, lag, start: part.start - lag, end: part.end - lag };
+  });
+  return { ...dish, parts, start: Math.min(...parts.map(p => p.start)) };
+}
+
+// Keep start times signed until display so midnight doesn't change the order.
+function schedule(plan) {
+  const serve = asMinutes(plan.serve);
+  const rows = plan.dishes.map(dish => scheduledDish(dish, serve, plan.cooking));
+  const order = [...rows].sort((a, b) => a.start - b.start);
+  const start = order[0]?.start ?? serve;
+  return { serve, rows, order, start, span: serve - start };
+}
+
+function duration(minutes) {
+  if (!minutes) return "0 min";
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return [hours && hours + " hr", rest && rest + " min"].filter(Boolean).join(" ");
+}
+
+function scaleFor({ serve, start, span }) {
+  // Six intervals. Leave up to half an hour beyond a whole-hour dinner.
+  const step = [15, 20, 30, 45, 60, 90, 120, 180, 240, 360, 480, 720].find(n => span <= 4 * n) || Math.ceil(span / (4 * DAY)) * DAY;
+  const anchor = Math.ceil((serve - 2 * step) / (4 * step)) * 4 * step;
+  const from = Math.min(anchor - 4 * step, Math.floor(start / step) * step);
+  const range = 6 * step;
+  const percent = time => (time - from) / range * 100;
+  const ticks = Array.from({ length: 7 }, (_, i) => from + i * step);
+  return { from, range, step, percent, ticks };
+}
+
+// Each spot illustration is self-contained, including when a dish appears twice.
+const ingredientDrawings = {
+  lemon: `
+    <path fill="#52853b" stroke="#264e30" stroke-width="1.6" d="M56 23Q40 24 33 8Q50 6 56 23ZM62 25Q69 8 85 11Q82 24 62 25Z"/>
+    <path fill="none" stroke="#b5d46d" stroke-width="1.5" d="M40 11L52 20M68 21L78 15"/>
+    <g transform="rotate(18 59 24)">
+      <path fill="#ffbc1d" stroke="#825019" stroke-width="1.8" d="M39 24A20 20 0 1 1 79 24A20 20 0 1 1 39 24Z"/>
+      <path fill="#ffdc44" stroke="#fff9cd" stroke-width="3" d="M43 24A16 16 0 1 1 75 24A16 16 0 1 1 43 24Z"/>
+      <path fill="none" stroke="#fff9cd" stroke-width="2.1" d="M59 8V40M43 24H75M48 13L70 35M48 35L70 13"/>
+      <path stroke="#fff5aa" stroke-width="2" d="M54 12L55 16M66 21L71 19M47 21L50 22M62 15L64 12"/>
+    </g>
+    <g stroke="#203c61" stroke-width="1.9" fill="#fff6dc" fill-rule="evenodd">
+      <path d="M74 32C89 16 99 24 95 39Q92 53 72 56L72 48Q90 47 89 33Q88 27 76 41Z"/>
+      <path d="M32 56Q33 62 24 66Q21 69 28 71Q44 76 66 71Q70 69 67 66Q59 63 60 57Z"/>
+      <path d="M4 23Q13 23 25 27Q52 19 75 29Q81 32 79 39Q72 64 48 64Q23 65 15 43Q12 33 4 27Z"/>
+    </g>
+    <path fill="#b9ceda" d="M72 40Q68 57 42 62Q69 66 77 38ZM52 65L59 63L64 68L45 69Z"/>
+    <path fill="#f3a817" stroke="#966124" stroke-width="1.3" d="M8 26L26 30Q46 22 70 30Q81 34 71 38Q44 48 18 35Z"/>
+    <path fill="#ffdc46" d="M14 29L25 32Q50 26 71 34Q68 40 45 41Q26 40 20 35Z"/>
+    <path fill="none" stroke="#fff7b5" stroke-width="2.3" d="M28 34Q45 30 55 33M59 34L64 35"/>
+    <path fill="none" stroke="#2455b7" stroke-width="2.7" d="M17 40Q42 55 75 43M24 50Q47 61 67 51M29 68Q47 72 64 68"/>
+    <path stroke="#4c7025" stroke-width="2.3" d="M32 37L35 35M44 34L46 35M53 37L58 35"/>
+  `,
+  rice: `
+    <g stroke="#1b3860" stroke-width="1.9">
+      <path fill="#4571c1" d="M31 60L69 60L67 71Q53 77 33 71Z"/>
+      <path fill="#224894" d="M8 36C7 17 93 17 92 36Q90 65 51 67Q13 64 8 36Z"/>
+    </g>
+    <path fill="#f5deb6" stroke="#725333" stroke-width="1.7" d="M11 37Q8 31 16 28Q15 23 21 22Q20 16 29 16Q30 11 36 13Q38 7 45 10Q50 4 56 10Q64 7 66 14Q76 12 77 20Q84 19 84 26Q91 27 89 35Q80 47 50 47Q19 47 11 37Z"/>
+    <path fill="#fffbed" d="M13 34Q16 30 22 29Q16 24 27 23Q20 18 33 18Q31 13 40 16Q38 10 46 13Q50 7 56 13Q64 8 65 18Q73 13 73 22Q84 20 80 28Q89 27 86 33L79 32Q79 39 69 37Q65 42 59 38Q56 43 50 39Q42 43 39 38Q34 42 29 38Q22 41 22 36Q16 39 13 34Z"/>
+    <g stroke-width="2.5">
+      <path stroke="#ddb785" d="M20 32L24 31M27 27L30 29M32 20L36 19M33 35L37 33M41 25L44 27M48 36L52 34M59 28L62 30M67 21L70 24M72 32L76 30M62 36L66 34"/>
+      <path stroke="#fffdf3" d="M19 36L23 38M27 34L31 35M39 18L42 15M69 27L72 26M78 36L82 34M47 42L51 41"/>
+    </g>
+    <path fill="#4978ce" stroke="#1b3860" stroke-width="1.9" d="M8 34Q42 53 92 34C89 79 14 79 8 34Z"/>
+    <path fill="#204798" d="M75 41L90 36Q83 68 45 66Q69 60 75 41Z"/>
+    <g stroke="#fef3ce" fill="none">
+      <path stroke-width="2.3" d="M12 40Q48 58 88 40M21 54Q48 69 79 54M37 70Q48 73 63 70"/>
+      <path stroke-width="3" d="M22 48L24 51M32 52L34 55M44 54L45 58M56 54L55 58M68 52L66 55M78 48L76 51"/>
+    </g>
+    <path fill="#508934" stroke="#254b29" stroke-width="1.5" d="M47 24Q35 23 33 12Q44 11 47 24ZM47 24Q45 10 59 5Q60 18 47 24ZM47 24Q57 13 66 18Q60 27 47 24Z"/>
+    <path stroke="#b6d367" stroke-width="1.6" d="M38 15L43 20M50 18L55 11M54 22L61 20"/>
+    <path stroke="#376c34" stroke-width="2.4" d="M23 27L26 25M36 29L39 30M54 32L57 29M72 37L75 35"/>
+  `,
+  carrots: `
+    <g fill="#579636" stroke="#24512d" stroke-width="1.7">
+      <path d="M48 28L50 18Q42 12 49 9Q47 3 55 6Q60 2 61 10Q67 7 64 15L56 20L52 30Z"/>
+      <path d="M57 35L68 19Q65 11 72 12Q73 5 79 9Q88 6 85 15Q93 19 83 21Q84 28 75 25L63 37Z"/>
+      <path d="M64 44L79 31Q79 23 87 28Q95 22 94 32Q101 38 90 38Q91 45 81 40L68 49Z"/>
+    </g>
+    <path fill="none" stroke="#b1ce58" stroke-width="2" d="M52 22L55 10M53 18L60 13M69 24L81 13M76 18L76 13M79 36L90 31M84 34L88 36"/>
+    <g stroke="#853a15" stroke-width="1.8">
+      <path fill="#ff9e26" d="M5 58Q16 38 36 23Q47 15 54 24Q62 32 49 40Q32 51 9 59Z"/>
+      <path fill="#ed6823" d="M40 75Q42 58 54 40Q64 31 73 40Q83 48 69 58Q59 67 40 75Z"/>
+      <path fill="#ff8522" d="M16 73Q25 56 42 39Q54 22 62 28Q75 34 64 45Q45 62 20 74Z"/>
+    </g>
+    <path fill="#c74a19" d="M11 57L36 40L53 29Q57 33 48 39L34 48ZM46 71Q66 57 74 43Q79 50 67 58ZM21 72L47 53Q59 44 66 34Q70 41 55 51Q35 66 21 72Z"/>
+    <path fill="none" stroke="#ffce53" stroke-width="3.3" d="M15 47L30 33M35 29Q43 21 48 24M27 62L43 44M48 39Q56 29 61 32M51 64L61 55"/>
+    <path fill="none" stroke="#9c3d13" stroke-width="2" d="M27 31L31 36M39 39L43 42M20 48L22 50M40 24L42 27M51 32L56 37M56 47L59 49M40 42L44 46M40 55L43 58M29 55L32 58M21 67L24 69M61 61L58 58M67 48L71 52M48 66L51 68"/>
+    <path stroke="#38632a" stroke-width="3" d="M49 24L52 27M60 30L64 33M70 39L74 43"/>
+  `,
+  dish: `
+    <g stroke="#173357" stroke-width="1.9">
+      <path fill="#eca028" d="M45 18V13Q39 11 41 7Q43 3 50 4Q60 4 59 10L55 14V19Z"/>
+      <path fill="#477adc" d="M10 58Q11 20 45 16L55 16Q89 20 90 58Z"/>
+    </g>
+    <path fill="#244ca5" d="M57 18Q86 22 89 56H49Q79 43 57 18Z"/>
+    <path fill="#729deb" d="M14 52Q18 19 50 18Q63 30 48 51Z"/>
+    <g fill="none">
+      <path stroke="#fff8d8" stroke-width="4" d="M22 43Q25 31 36 26M42 24L45 23"/>
+      <path stroke="#a9d1ff" stroke-width="2.7" d="M30 43L35 36M68 26Q80 35 81 45"/>
+      <path stroke="#ffe185" stroke-width="3.3" d="M45 8L52 7"/>
+      <path stroke="#15356c" stroke-width="2" d="M12 49Q47 54 88 49"/>
+    </g>
+    <g stroke="#173357" stroke-width="1.8">
+      <path fill="#ffbd36" d="M10 52Q50 57 90 52L91 59Q50 65 9 59Z"/>
+      <path fill="#ebf2ed" d="M4 58Q52 64 96 58Q96 65 81 67L72 72H28L20 67Q5 65 4 58Z"/>
+    </g>
+    <path fill="#2f58aa" d="M20 66Q52 69 81 66L71 71H29Z"/>
+    <path stroke="#fff0ae" stroke-width="2.5" d="M16 56L34 57"/>
+    <path fill="none" stroke="#d8831a" stroke-width="2.3" d="M16 13L20 19M8 22L14 25M83 11L80 17M91 20L86 23"/>
+  `,
+  potatoes: `
+    <g stroke="#713918" stroke-width="1.7">
+      <path fill="#ba571c" d="M37 24Q39 16 50 12L64 7Q69 6 73 10L85 23Q88 28 85 34L75 46L49 48Z"/>
+      <path fill="#ffbf3b" d="M38 23Q43 14 53 12L65 7Q68 6 71 9L82 23Q82 26 77 28L53 38Q48 40 44 35Z"/>
+    </g>
+    <path fill="#ffe38b" d="M43 23Q46 17 58 13L66 10L71 13L64 15L56 20L50 20L46 28Z"/>
+    <path fill="#de7320" d="M68 29L75 22L74 17L80 23Q81 26 68 29"/>
+    <path fill="#984118" d="M58 25l5-3 2 2-4 3zM69 17l2-2 2 3-3 1zM52 16l4-1-2 3z"/>
+    <g stroke="#713918" stroke-width="1.7">
+      <path fill="#c15d1a" d="M5 46Q4 38 14 31L24 25Q29 22 34 24L52 35L56 53Q56 60 43 65Q30 71 16 63Q7 57 5 46Z"/>
+      <path fill="#ffbd30" d="M6 43Q9 35 17 30L26 24Q30 21 35 25L50 34Q53 37 48 41L30 53Q24 57 19 54L8 49Q5 47 6 43Z"/>
+    </g>
+    <path fill="#f98c1b" d="M9 49Q19 56 26 56L24 63L17 60L16 57L12 56Z"/>
+    <path fill="#ffe792" d="M10 44Q14 36 21 33L29 27L36 30L31 31L24 37L18 37L16 43Z"/>
+    <path fill="#e07b18" d="M17 51L25 49L30 50L43 39L46 35L50 37L30 52Q25 56 17 51"/>
+    <path fill="#9a4412" d="M18 45l3-3 4 2-3 3zM31 38l4-2 3 2-5 2zM26 30l4-2-1 3zM14 37l4-2-1 3zM27 60l4-6 2 5-5 4z"/>
+    <g stroke="#713918" stroke-width="1.7">
+      <path fill="#c76419" d="M39 54L56 39L82 32Q89 33 93 45Q96 56 87 64Q81 69 67 72Q55 75 46 69Q41 66 39 54Z"/>
+      <path fill="#ffc143" d="M40 52L54 38Q57 35 63 35L79 32Q84 31 86 36L91 46Q91 50 87 52L66 61Q60 64 54 62L42 58Q37 56 40 52Z"/>
+    </g>
+    <path fill="#ffe997" d="M43 54L56 40Q58 37 65 38L80 35L75 41L65 43L59 42L53 50L49 49Z"/>
+    <path fill="#ef881a" d="M45 58L54 58L60 60L72 54L79 54L86 46L84 37L90 47L87 51L65 60L58 62Z"/>
+    <path fill="#ff9d24" d="M46 61Q56 67 66 64L61 70L50 68Z"/>
+    <path fill="#954319" d="M76 45l4 1-3 4-4-1zM59 53l4-3 3 3-5 2zM81 37l3 2-2 2zM82 61l7-7-2 6-5 4zM68 40l4-1-2 3z"/>
+    <g fill="#356133" stroke="#264d2b" stroke-width="1.2">
+      <path fill="none" stroke-width="1.9" d="M40 25Q29 18 10 16M45 48L77 28"/>
+      <path d="M22 18Q12 20 6 15Q13 14 22 18ZM27 19Q20 16 18 9Q24 11 27 19ZM35 22Q30 21 28 12Q34 16 35 22ZM26 19Q20 25 12 23Q16 20 26 19ZM35 22Q31 26 24 26Q28 22 35 22Z"/>
+      <path d="M70 32Q75 25 83 24Q80 30 70 32ZM65 35Q68 28 72 24Q72 31 65 35ZM63 37Q71 34 79 36Q72 39 63 37ZM56 41Q57 32 61 29Q62 36 56 41ZM55 42Q66 39 70 42Q63 45 55 42Z"/>
+    </g>
+    <path stroke="#375832" stroke-width="2.1" d="M34 59l7-6M70 54l5-4M19 48l6-3"/>
+  `,
+  beans: `
+    <g stroke="#173f2a" stroke-width="1.6">
+      <path fill="#609e39" d="M5 48Q13 38 25 33Q31 29 38 26Q42 22 49 20Q57 14 61 9L64 10L64 14Q60 22 48 29Q43 34 36 36Q31 40 23 41Q12 43 5 48Z"/>
+      <path fill="#84b543" d="M12 61L11 57L14 56Q24 44 38 36Q42 32 48 30Q54 24 60 22Q72 13 76 5Q77 16 65 28Q63 32 55 35Q51 40 44 42Q39 47 33 49Q25 52 18 61L13 63Z"/>
+      <path fill="#3c873f" d="M28 73Q32 61 43 51Q45 46 51 42Q55 35 64 31Q68 25 74 24Q80 18 86 17L90 14L93 16L90 20L86 21Q82 28 74 31Q69 37 63 39Q60 44 54 47Q51 53 46 55Q36 63 28 73Z"/>
+      <path fill="#74ac39" d="M42 70Q39 68 42 65Q47 64 51 59Q57 52 66 48Q70 43 78 40Q87 34 92 25Q92 38 81 47Q77 52 71 54Q68 59 59 62L47 71Z"/>
+    </g>
+    <path fill="#256639" d="M60 17Q51 28 36 33L25 39Q34 37 37 35Q43 34 47 29Q56 24 60 17ZM17 58Q29 48 45 39Q68 25 73 15Q62 27 47 33Q43 37 36 39Q24 48 17 58ZM44 54Q58 38 71 31L84 22Q77 29 73 30Q68 36 62 38Q59 43 53 46Q50 52 44 54ZM49 68Q60 58 70 53L80 45Q90 38 91 29Q87 38 78 43Q73 48 67 50Q64 56 57 58Z"/>
+    <g fill="none" stroke="#c6df71" stroke-width="2">
+      <path d="M14 41Q19 37 25 36M29 34L37 29M42 27Q48 23 52 22M16 57Q20 51 27 47M33 44L43 37M50 32L58 26M62 23L68 19"/>
+      <path stroke="#8ac968" d="M39 58L46 51M49 48L54 42M59 39L66 33M70 30L78 25"/>
+      <path d="M47 66L55 60M59 57L66 51M71 48L79 42M83 39L87 35"/>
+    </g>
+    <g fill="none" stroke="#274821" stroke-width="2.7">
+      <path d="M62 11Q64 9 63 5M15 59Q11 63 6 62M89 18L95 13M44 68Q43 72 39 74"/>
+    </g>
+    <path fill="#6ba137" stroke="#244526" stroke-width="1.5" d="M85 55Q89 51 93 53Q96 56 92 59Q87 61 85 55ZM17 68Q22 65 25 68Q26 72 20 73Q16 72 17 68Z"/>
+    <path stroke="#cce879" stroke-width="1.8" d="M88 55L91 54M19 69L22 68"/>
+  `,
+  salmon: `
+    <g transform="rotate(-32 27 23)">
+      <path fill="#ffbf1b" stroke="#835015" stroke-width="1.6" d="M7 17Q10 10 13 10L48 10Q50 31 31 34Q12 36 7 17Z"/>
+      <path fill="#ffda40" stroke="#835015" stroke-width="1.5" d="M7 16L44 16Q41 35 24 35Q9 33 7 16Z"/>
+      <path fill="#ffed87" stroke="#fff9cd" stroke-width="2.5" d="M11 18H40Q37 31 25 31Q14 31 11 18Z"/>
+      <path fill="none" stroke="#fff9cd" stroke-width="1.6" d="M16 28L25 18L25 31M25 18L34 28"/>
+    </g>
+    <path fill="#26465a" stroke="#182d37" stroke-width="1.7" d="M6 44L91 28Q96 34 93 45L53 70Q45 75 38 73L13 64Q7 62 6 57Z"/>
+    <path fill="#f06c4d" stroke="#783623" stroke-width="1.7" d="M6 44L90 27Q96 32 92 41L51 66Q45 71 38 68L11 59Q6 58 6 53Z"/>
+    <path fill="#bf4939" d="M44 59L91 30L92 40L51 65L45 68Z"/>
+    <path fill="#ff8d70" stroke="#783623" stroke-width="1.9" d="M7 42Q19 31 51 16Q58 12 66 14Q84 17 92 28Q93 30 90 32L50 58Q44 62 37 59L9 49Q4 47 7 42Z"/>
+    <path fill="#ff735b" d="M11 43Q42 25 54 22Q66 21 84 32L48 56Q43 59 38 57L12 48Z"/>
+    <g fill="none" stroke="#ffe8cb" stroke-width="2.6">
+      <path d="M13 40Q22 38 27 44Q33 49 49 57M23 34Q33 31 38 39Q43 46 58 51M34 28Q44 26 49 34Q54 42 67 45M45 22Q56 21 60 29Q64 36 76 39M56 16Q66 16 71 25Q75 31 85 33"/>
+      <path stroke-width="1.8" d="M11 45L30 39L51 30L62 25L75 20M16 53L22 61M26 56L33 65M37 61L43 67M53 59L54 63M62 53L64 57M71 47L74 51M81 41L83 45"/>
+    </g>
+    <path fill="none" stroke="#93a6a4" stroke-width="1.5" d="M16 62L24 65M28 66L36 69M52 68L57 65M62 62L70 57M74 55L80 51M84 49L88 46"/>
+    <g fill="none" stroke="#264f32" stroke-width="1.8">
+      <path d="M43 43Q54 32 72 24M52 35L54 25M53 33L49 28M54 31L58 25M60 30L64 21M62 26L68 21M59 30L70 30M65 30L71 33M51 36L61 36M56 36L60 39"/>
+      <path stroke="#578237" d="M49 36L49 31M54 33L58 29M61 28L61 23M57 35L63 33M65 30L73 28"/>
+    </g>
+    <path stroke="#58332a" stroke-width="2.2" d="M32 44h1M39 42h1M46 49h.5M68 36h.6M76 26h.5"/>
+  `
+};
+
+function ingredientArt(id) {
+  if (!Object.hasOwn(ingredientDrawings, id)) return '';
+  return `<svg class="ingredient" viewBox="0 0 100 80" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">${ingredientDrawings[id]}</svg>`;
+}
+
+const byId = id => document.getElementById(id);
+const pct = n => n + "%";
+
+function daySuffix(value) {
+  return value < -DAY ? " " + Math.ceil(-value / DAY) + " days earlier" : value < 0 ? " previous day" : "";
+}
+
+function timeLabel(value) {
+  return `<time datetime="${clock(value)}">${clock(value)}</time>` +
+    (value < 0 ? '<small class="previous">' + (value < -DAY ? daySuffix(value) : "Previous day") + '</small>' : "");
+}
+
+function escapeText(text) {
+  return String(text).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+}
+
+function phaseRange(part) {
+  const prior = Math.floor(part.start / DAY) === Math.floor(part.end / DAY) ? "" : daySuffix(part.start);
+  return clock(part.start) + prior + "–" + clock(part.end) + daySuffix(part.end);
+}
+
+function segments(dish, serve) {
+  const parts = dish.parts || dishParts(dish, serve);
+  const shifted = parts.some(p => p.lag);
+  return parts.map(part => {
+    const title = (part.checked ? "Checked · " : "") + (phases[part.key] || "Hold") + " · " + part.minutes + " min · " + phaseRange(part);
+    const total = serve - dish.start;
+    const style = shifted ? `position:absolute;left:${pct(100*(part.start-dish.start)/total)};width:${pct(100*part.minutes/total)}` : "flex:" + part.minutes;
+    if (part.key === "hold") return `<span class="segment hold" data-phase="hold" title="${title}" style="${style}">
+      <span class="segment-label">Hold ${part.minutes}m</span><span class="short-label">${part.minutes}m</span>
+    </span>`;
+    return `<span class="segment ${part.key}" data-phase="${part.key}" title="${title}" style="${style}">
+      <span class="segment-label">${part.minutes} min</span><span class="short-label">${part.minutes}m</span>
+    </span>`;
+  }).join("");
+}
+
+function buildRows(dishes) {
+  byId("dish-list").innerHTML = dishes.map(dish => {
+    const { id, icon, minutes, color } = dish;
+    const name = escapeText(dish.name);
+    const min = Math.max(1, dish.prep + dish.rest);
+    const hint = "Total minutes" + (dish.rest || dish.prep ? ". Changes cooking time only. Minimum " + min + " min." : "");
+    return `<div class="dish" id="dish-${id}" data-dish="${id}" style="--color:${colors[color]}">
+      <div class="dish-info">
+        ${ingredientArt(icon)}
+        <div class="dish-text">
+          <h3><button type="button" id="edit-${id}" class="dish-name" aria-label="Edit ${name}" title="Edit ${name}" aria-haspopup="dialog">${name}
+            <svg class="icon" aria-hidden="true"><use href="#${dish.notes ? "note" : "edit"}"/></svg></button></h3>
+          <div class="row-actions">
+            <label class="minutes" title="${hint}">
+              <input id="duration-${id}" type="number" inputmode="numeric" min="${min}" max="${MAX_MINUTES}" step="1"
+                aria-label="${name} total minutes" value="${minutes}" aria-description="${hint}" required autocomplete="off">
+              min
+            </label>
+            ${applianceControl(dish)}
+          </div>
+        </div>
+      </div>
+      <div class="lane">
+        <span class="start" id="start-${id}"></span>
+        <button type="button" class="bar" id="bar-${id}" aria-haspopup="dialog"></button>
+      </div>
+    </div>`;
+  }).join("");
+  document.querySelector(".timeline").classList.toggle("blank", !dishes.length);
+  byId("empty").hidden = dishes.length !== 0;
+  document.querySelector(".sequence").hidden = !dishes.length;
+}
+
+function drawAxis(scale, serve) {
+  const pos = scale.percent(serve);
+  const chart = document.querySelector(".timeline");
+  chart.style.setProperty("--target", pct(pos));
+  chart.classList.toggle("end", pos > 94);
+  chart.classList.toggle("near-end", pos > 84);
+  const flag = chart.querySelector(".serve-flag");
+  flag.lastChild.textContent = scale.ticks.includes(serve) ? "Serve" : "Serve " + clock(serve);
+  const ticks = byId("ticks");
+  const key = scale.ticks.join("-");
+  if (ticks.dataset.key !== key) {
+    ticks.dataset.key = key;
+    ticks.innerHTML = scale.ticks.map((n, i) => {
+      const days = Math.floor(n / DAY);
+      const offset = days ? `<sup>${days < 0 ? "−" : "+"}${Math.abs(days)}d</sup>` : "";
+      return `<span class="tick" style="left:${pct(i / 6 * 100)}">
+        <span>${clock(n)}${offset}</span>
+      </span>`;
+    }).join("");
+  }
+  for (const [i, tick] of [...ticks.children].entries()) {
+    tick.classList.toggle("at-target", scale.ticks[i] === serve);
+  }
+}
+
+function drawOrder({ order, serve }) {
+  const items = [...order, { start: serve, name: "Serve dinner", id: "dinner" }];
+  const list = byId("order");
+  list.classList.toggle("many", items.length > 5);
+  list.classList.toggle("four", items.length === 5);
+  list.innerHTML = items.map(({ start, name, id, color }, i) => `
+    <li data-dish="${id}" style="--color:${colors[color] || "var(--blue)"}">
+      <div class="milestone">
+        <span class="when">${timeLabel(start)}</span>
+        <span class="what" title="${escapeText(name)}">${escapeText(name)}</span>
+      </div>
+      ${i < items.length - 1 ? `<span class="gap">${items[i + 1].start === start ? "Together" : duration(items[i + 1].start - start)}<span></span></span>` : ""}
+    </li>`).join("");
+}
+
+function draw(plan) {
+  const times = schedule(plan);
+  const scale = scaleFor(times);
+  byId("dish-count").textContent = times.rows.length + (times.rows.length === 1 ? " dish" : " dishes");
+  byId("total").textContent = duration(times.span) + " total";
+  drawAxis(scale, times.serve);
+  for (const dish of times.rows) {
+    const row = byId("dish-" + dish.id);
+    byId("duration-" + dish.id).style.width = (Math.max(2, String(dish.minutes).length) + .1) + "ch";
+    const start = scale.percent(dish.start);
+    const width = (times.serve - dish.start) / scale.range * 100;
+    row.style.setProperty("--begin", pct(start));
+    row.style.setProperty("--length", pct(width));
+    row.classList.toggle("inside", start < 15);
+    byId("start-" + dish.id).innerHTML = '<span class="sr">Start at </span>' + timeLabel(dish.start);
+    const bar = byId("bar-" + dish.id);
+    bar.classList.toggle("shifted", dish.parts.some(p => p.lag));
+    bar.innerHTML = segments(dish, times.serve);
+    bar.setAttribute("aria-label", "Edit " + dish.name + " timing. " + dish.parts
+      .map(part => (phases[part.key] || "Hold") + " " + phaseRange(part)).join(". "));
+  }
+  showBookings(times, scale);
+  drawOrder(times);
+  byId("changes").textContent = times.order.map(dish =>
+    dish.name + " at " + clock(dish.start) + daySuffix(dish.start)
+  ).join(". ") + ". Serve at " + plan.serve + ".";
+}
+
+// Cooking reservations are half-open intervals on the dinner's minute axis.
+function reservation(dish, serve) {
+  if (!dish.cook || dish.resource === "None") return null;
+  const end = dish.parts?.find(part => part.key === "cook")?.end ?? serve - dish.hold - dish.rest;
+  return { dish, start: end - dish.cook, end };
+}
+
+function intersects(a, b) {
+  return a.dish.resource === b.dish.resource && a.start < b.end && b.start < a.end;
+}
+
+function doubleBookings(bookings) {
+  const clashes = [];
+  bookings.forEach((a, index) => {
+    for (let i = index + 1; i < bookings.length; i++) {
+      const b = bookings[i];
+      if (intersects(a, b)) {
+        clashes.push({ a, b, start: Math.max(a.start, b.start), end: Math.min(a.end, b.end) });
+      }
+    }
+  });
+  return clashes;
+}
+
+function earlierSlot(item, bookings) {
+  if (item.dish.parts?.some(part => part.checked)) return null;
+  const busy = bookings.filter(other => other !== item && other.dish.resource === item.dish.resource)
+    .sort((a, b) => b.end - a.end);
+  // Scanning backwards finds the latest gap that fits the whole cooking phase.
+  let end = item.end;
+  for (const other of busy) {
+    if (other.end <= end - item.dish.cook) break;
+    if (other.start < end) end = other.start;
+  }
+  const shift = item.end - end;
+  const hold = item.dish.hold + shift;
+  if (!shift || hold > DAY) return null;
+  return { dish: item.dish, shift, hold, start: end - item.dish.cook, end };
+}
+
+function resourceOptions(current) {
+  return resources.map(name => `<option${name === current ? " selected" : ""}>${name}</option>`).join("");
+}
+
+function applianceControl(dish) {
+  const icon = dish.resource === "Oven" ? "oven" : dish.resource === "None" ? "none" : "burner";
+  return `<label class="appliance">
+    <svg class="icon" aria-hidden="true"><use href="#${icon}"/></svg>
+    <select id="resource-${dish.id}" data-appliance="${dish.id}" aria-label="Cooking appliance for ${escapeText(dish.name)}">
+      ${resourceOptions(dish.resource)}
+    </select>
+  </label>`;
+}
+
+function conflictNotice(clash, bookings, index) {
+  const {a, b, start, end} = clash;
+  // Prefer moving the sauce, then the most recently added dish.
+  const [first, second] = a.dish.icon === "lemon" && b.dish.icon !== "lemon" ? [a, b] : [b, a];
+  const move = earlierSlot(first, bookings) || earlierSlot(second, bookings);
+  const action = move ? `<button type="button" class="fix" id="fix-${index}" data-move="${move.dish.id}" data-hold="${move.hold}"
+        title="Cook on ${move.dish.resource} from ${phaseRange(move)}. Hold for ${move.hold} min before serving.">
+      <svg class="icon" aria-hidden="true"><use href="#left"/></svg>
+      <span>Move ${escapeText(move.dish.name)} ${move.shift} min earlier</span></button>` :
+    "<span>Choose a different appliance.</span>";
+  return `<div class="notice warning">
+    <svg class="icon" aria-hidden="true"><use href="#warning"/></svg>
+    <div><strong>${a.dish.resource} double booked · ${phaseRange(clash)}</strong>
+    <span>${escapeText(a.dish.name)} and ${escapeText(b.dish.name)} overlap for ${end - start} min.</span></div>
+    ${action}
+  </div>`;
+}
+
+function showBookings({rows, serve}, scale) {
+  const bookings = rows.map(dish => reservation(dish, serve)).filter(Boolean);
+  const clashes = doubleBookings(bookings);
+  const held = rows.filter(dish => dish.hold);
+  const ok = byId("resource-ok");
+  const notices = byId("bookings");
+  const check = '<svg class="icon" aria-hidden="true"><use href="#check"/></svg>';
+  ok.hidden = !!clashes.length || held.length === 1 || !rows.length;
+  ok.innerHTML = check + "No double bookings";
+  byId("hold-key").hidden = !held.length;
+  notices.innerHTML = clashes.map((item, index) => conflictNotice(item, bookings, index)).join("");
+  if (!clashes.length && held.length === 1) {
+    const dish = held[0];
+    const booking = reservation(dish, serve);
+    const slot = booking ? " · " + dish.resource + " " + phaseRange(booking) : "";
+    notices.innerHTML = `<div class="notice clear">${check}<strong>No double bookings</strong>
+      <span>${escapeText(dish.name)}${slot} · ${dish.hold} min hold</span></div>`;
+  }
+  const affected = new Set();
+  for (const row of rows) {
+    const container = byId("dish-" + row.id);
+    container.querySelectorAll(".overlap").forEach(el => el.remove());
+  }
+  for (const clash of clashes) {
+    for (const item of [clash.a, clash.b]) {
+      const marker = document.createElement("span");
+      marker.className = "overlap";
+      marker.title = "Double booked · " + phaseRange(clash);
+      marker.style.left = pct(scale.percent(clash.start));
+      marker.style.width = pct((clash.end - clash.start) / scale.range * 100);
+      byId("dish-" + item.dish.id).querySelector(".lane").append(marker);
+      affected.add(item.dish.id);
+    }
+  }
+  for (const dish of rows) byId("dish-" + dish.id).classList.toggle("clash", affected.has(dish.id));
+}
+
+function previewEquipment(dish, serve) {
+  const item = reservation(dish, serve);
+  const collision = item && plan.dishes.filter(d => d.id !== dish.id)
+    .map(d => reservation(d, serve)).find(other => other && intersects(other, item));
+  const help = byId("equipment-hint");
+  help.classList.toggle("busy", !!collision);
+  if (collision) {
+    const range = {start: Math.max(item.start, collision.start), end: Math.min(item.end, collision.end)};
+    help.textContent = dish.resource + " overlaps with " + collision.dish.name + " · " + phaseRange(range);
+  } else if (dish.hold) {
+    help.textContent = "Finish at " + clock(serve - dish.hold) + daySuffix(serve - dish.hold) +
+      " · Hold " + dish.hold + " min until " + clock(serve);
+  } else {
+    help.textContent = "Only cooking uses the appliance. A hold starts after rest.";
+  }
+}
+
+byId("bookings").addEventListener("click", event => {
+  const button = event.target.closest("[data-move]");
+  if (!button) return;
+  const id = button.dataset.move;
+  commit(next => { next.dishes.find(d => d.id === id).hold = Number(button.dataset.hold); }, id);
+});
+
+byId("dish-list").addEventListener("change", event => {
+  const id = event.target.dataset.appliance;
+  if (!id) return;
+  const resource = event.target.value;
+  commit(next => { next.dishes.find(d => d.id === id).resource = resource; });
+  byId("resource-" + id).focus({preventScroll: true});
+});
+
+const picker = byId("picker");
+const editor = byId("editor");
+const form = byId("dish-form");
+let editingId = null;
+
+function setupEditor() {
+  byId("phase-fields").innerHTML = phaseKeys.map(key => `
+    <label class="phase">
+      <span><i class="swatch ${key}"></i>${phases[key]}</span>
+      <span class="amount">
+        <input id="phase-${key}" aria-label="${phases[key]} minutes" type="number" min="0" max="${MAX_MINUTES}" step="1" autocomplete="off" inputmode="numeric" required> min
+      </span>
+      <span class="range" id="range-${key}"></span>
+    </label>`).join("");
+  byId("food-icons").innerHTML = Object.entries(icons).map(([key, name]) =>
+    `<label class="choice" title="${name}"><input type="radio" name="icon" value="${key}" id="icon-${key}" aria-label="${name}">${ingredientArt(key)}</label>`
+  ).join("");
+  byId("bar-colors").innerHTML = Object.keys(colors).map(key =>
+    `<label class="choice" title="${key}"><input type="radio" name="color" value="${key}" id="color-${key}" aria-label="${key}"><span style="background:${colors[key]}"></span></label>`
+  ).join("");
+}
+
+function showPicker() {
+  const choices = templates.filter(dish => quick.includes(dish) || !plan.dishes.some(d => d.icon === dish.icon));
+  byId("quick-add").innerHTML = choices.map(dish => {
+    const start = asMinutes(plan.serve) - dish.minutes;
+    return `<button type="button" class="quick" id="add-${dish.icon}" data-recipe="${dish.id}">
+      ${ingredientArt(dish.icon)}
+      <span><b>${dish.name}</b><small>${dish.minutes} min · Start ${clock(start)}${start < 0 ? " previous day" : ""}</small></span>
+      <svg class="icon" aria-hidden="true"><use href="#plus"/></svg>
+    </button>`;
+  }).join("");
+  picker.showModal();
+}
+
+function showEditor(id, ingredientsOpen = false) {
+  picker.close();
+  editingId = id || null;
+  const dish = id ? plan.dishes.find(d => d.id === id) : { ...recipe("dish", "sky", 0, 20, 0), name: "" };
+  byId("editor-heading").textContent = id ? "Edit dish" : "New dish";
+  byId("save-dish").textContent = id ? "Save changes" : "Add dish";
+  byId("duplicate").hidden = byId("delete").hidden = !id;
+  byId("dish-name").value = dish.name;
+  for (const key of phaseKeys) byId("phase-" + key).value = dish[key];
+  byId("resource").innerHTML = resourceOptions(dish.resource);
+  byId("hold").value = dish.hold;
+  byId("notes").value = dish.notes;
+  byId("icon-" + dish.icon).checked = true;
+  byId("color-" + dish.color).checked = true;
+  setupIngredients(dish.ingredients);
+  editorPage(ingredientsOpen);
+  preview();
+  editor.showModal();
+  editor.scrollTop = 0;
+  if (!id) byId("dish-name").focus();
+}
+
+function draft() {
+  const dish = {
+    id: editingId || availableId("dish", plan.dishes),
+    name: byId("dish-name").value.trim(),
+    icon: form.elements.icon.value,
+    color: form.elements.color.value,
+    notes: byId("notes").value,
+    resource: byId("resource").value,
+    hold: byId("hold").valueAsNumber
+  };
+  for (const key of phaseKeys) dish[key] = byId("phase-" + key).valueAsNumber;
+  dish.minutes = totalMinutes(dish);
+  return dish;
+}
+
+function timingError(dish) {
+  if (!Number.isInteger(dish.hold) || dish.hold < 0 || dish.hold > DAY) return "Enter 0 to 1,440 whole minutes for the hold.";
+  if (phaseKeys.some(key => !Number.isInteger(dish[key]) || dish[key] < 0)) return "Enter whole minutes. Use 0 to skip a phase.";
+  if (!validDuration(dish.minutes)) return "Choose a total between 1 and 1,440 minutes.";
+  return "";
+}
+
+function preview() {
+  const dish = draft();
+  const serve = asMinutes(plan.serve);
+  const error = timingError(dish);
+  form.style.setProperty("--color", colors[dish.color]);
+  byId("spot").innerHTML = ingredientArt(dish.icon);
+  byId("preview-time").textContent = error ? "" : duration(dish.minutes) + (dish.hold ? " + " + dish.hold + " min hold" : " total");
+  byId("preview-bar").innerHTML = error ? "" : segments(dish, serve);
+  byId("form-error").textContent = error;
+  if (!error) previewEquipment(dish, serve);
+  else byId("equipment-hint").textContent = "";
+  const offset = t => t < -DAY ? "⁻²" : t < 0 ? "⁻¹" : "";
+  for (const part of intervals(dish, serve)) {
+    const display = byId("range-" + part.key);
+    display.textContent = error || !part.minutes ? "—" :
+      clock(part.start) + offset(part.start) + " – " + clock(part.end) + offset(part.end);
+    display.title = error || !part.minutes ? "" : phaseRange(part);
+  }
+  if (!error && dish.minutes + dish.hold > serve) byId("preview-time").textContent +=
+    dish.minutes + dish.hold > serve + DAY ? " · ⁻² Two days earlier" : " · ⁻¹ Previous day";
+}
+
+function saveDish(duplicate) {
+  const dish = draft();
+  if (!dish.name || timingError(dish)) {
+    editorPage(false);
+    byId("form-error").textContent = !dish.name ? "Enter a dish name." : timingError(dish);
+    const bad = [...phaseKeys.map(key => byId("phase-" + key)), byId("hold")].find(field => !field.validity.valid);
+    (!dish.name ? byId("dish-name") : bad || byId("phase-cook")).focus();
+    return;
+  }
+  const ingredients = collectIngredients();
+  if (!ingredients) return;
+  dish.ingredients = ingredients;
+  if (duplicate) {
+    dish.id = availableId(dish.icon, plan.dishes);
+    dish.name = dish.name.slice(0, 41).trimEnd() + " (copy)";
+  }
+  editor.close();
+  commit(next => {
+    if (duplicate || !editingId) next.dishes.push(dish);
+    else next.dishes[next.dishes.findIndex(item => item.id === editingId)] = dish;
+  }, dish.id);
+}
+
+setupEditor();
+byId("add-dish").addEventListener("click", showPicker);
+byId("close-picker").addEventListener("click", () => picker.close());
+byId("quick-add").addEventListener("click", event => {
+  const selected = event.target.closest("[data-recipe]");
+  if (!selected) return;
+  const dish = copy(templates.find(item => item.id === selected.dataset.recipe));
+  dish.id = availableId(dish.id, plan.dishes);
+  picker.close();
+  commit(next => next.dishes.push(dish), dish.id);
+});
+byId("add-custom").addEventListener("click", () => showEditor(null, currentView === "shopping"));
+byId("close-editor").addEventListener("click", () => editor.close());
+byId("cancel").addEventListener("click", () => editor.close());
+form.addEventListener("focusin", event => {
+  if (event.target.type === "number") event.target.select();
+});
+form.addEventListener("input", event => {
+  if (!event.target.closest("#ingredients-panel")) preview();
+});
+form.addEventListener("submit", event => {
+  event.preventDefault();
+  saveDish(false);
+});
+byId("duplicate").addEventListener("click", () => saveDish(true));
+byId("delete").addEventListener("click", () => {
+  editor.close();
+  commit(next => { next.dishes = next.dishes.filter(dish => dish.id !== editingId); });
+  byId("undo").focus({preventScroll: true});
+});
+byId("dish-list").addEventListener("click", event => {
+  const button = event.target.closest("button");
+  if (button) showEditor(button.closest(".dish").dataset.dish);
+});
+
+let currentView = "schedule";
+let nextStep = null;
+
+const glyph = id => `<svg class="icon" aria-hidden="true"><use href="#${id}"/></svg>`;
+
+function cookingSteps(model) {
+  const { rows, serve } = schedule(model);
+  const verbs = {prep: "Prep", cook: "Cook", rest: "Rest", hold: "Hold"};
+  const priority = {rest: 0, hold: 1, prep: 2, cook: 3};
+  const items = rows.flatMap(dish => dish.parts.map(part => {
+    const name = templates.some(item => item.name === dish.name) ? dish.name.toLowerCase() : dish.name;
+    return {
+      ...part, dish, title: verbs[part.key] + " " + name,
+      appliance: part.key === "cook" && dish.resource !== "None" ? dish.resource : ""
+    };
+  }));
+  // At a handoff, first free the shared appliance, then start the next dish.
+  items.sort((a,b) => a.start - b.start || priority[a.key] - priority[b.key]);
+  if (items.length) items.push({
+    id: "serve", key: "serve", start: serve, title: "Serve dinner",
+    checked: Object.hasOwn(model.cooking.done, "serve")
+  });
+  return items;
+}
+
+function stepArt(step) {
+  return step.dish ? ingredientArt(step.dish.icon) : glyph("cloche");
+}
+
+function stepDetail(step) {
+  if (!step.minutes) return "All dishes";
+  return [step.appliance, duration(step.minutes)].filter(Boolean).join(" · ");
+}
+
+function stepMarkup(step) {
+  const current = step === nextStep;
+  const disabled = step.key === "serve" && !current && !step.checked;
+  const badge = step.checked ? "Done" : current ? "Next" : "";
+  const name = escapeText(step.title);
+  return `<li class="step${current ? " upcoming" : ""}${step.checked ? " completed" : ""}">
+    <label class="step-line">
+      <input id="step-${step.id}" type="checkbox" data-step="${step.id}" ${step.checked ? "checked" : ""} ${disabled ? "disabled" : ""}
+        aria-label="${name} at ${clock(step.start)}${daySuffix(step.start)}">
+      <span class="step-box">${glyph("tick")}</span>
+      <span class="step-time">${timeLabel(step.start)}</span>
+      <span class="step-art" aria-hidden="true">${stepArt(step)}</span>
+      <span class="step-text"><span>${name}</span>${badge ? `<small>${badge}</small>` : ""}</span>
+      <span class="step-detail">${stepDetail(step)}</span>
+    </label>
+  </li>`;
+}
+
+function renderCooking() {
+  const items = cookingSteps(plan);
+  const count = items.filter(item => item.checked).length;
+  nextStep = items.find(item => !item.checked) || null;
+  const delay = plan.cooking.delay;
+  const finished = !nextStep;
+  const conflicts = doubleBookings(schedule(plan).rows.map(d => reservation(d, asMinutes(plan.serve))).filter(Boolean));
+  byId("cook-warning").hidden = !conflicts.length || finished;
+  if (conflicts.length) {
+    byId("cook-warning").textContent = conflicts[0].a.dish.resource + " is double booked. Check the schedule before cooking.";
+  }
+  byId("cook-serve").textContent = plan.serve;
+  byId("delay-five").disabled = finished || delay + 5 > 365 * DAY;
+  byId("mark-done").hidden = finished;
+  byId("clock-panel").hidden = finished;
+  byId("clear-steps").disabled = !count && !delay;
+  byId("progress").max = items.length || 1;
+  byId("progress").value = count;
+  byId("progress-text").textContent = count + " of " + items.length + " done";
+  byId("step-list").innerHTML = items.map(stepMarkup).join("");
+  byId("delay-note").hidden = !delay || finished;
+  if (delay) {
+    const kept = count ? " Checked steps kept their times." : "";
+    byId("delay-note").textContent = "Dinner moved from " + clock(asMinutes(plan.serve) - delay) +
+      " to " + plan.serve + " (+" + delay + " min)." + kept;
+  }
+  byId("next-art").innerHTML = nextStep ? stepArt(nextStep) : glyph(items.length ? "check" : "cloche");
+  byId("next-label").textContent = nextStep ? "Up next" : items.length ? "All done" : "Empty menu";
+  byId("next-time").innerHTML = nextStep ? timeLabel(nextStep.start) : "";
+  byId("next-action").textContent = nextStep?.title || (items.length ? "Dinner is served" : "Add a dish to begin");
+  byId("next-detail").textContent = nextStep ? stepDetail(nextStep) : items.length ? "Every step is checked." : "Choose a dish in Schedule.";
+  const note = nextStep?.dish?.notes.trim();
+  byId("next-note").hidden = !note;
+  byId("next-note").textContent = note || "";
+  refreshClock();
+}
+
+function showView(view) {
+  currentView = view;
+  for (const name of ["schedule", "cook", "shopping"]) {
+    byId(name + "-view").hidden = view !== name;
+    byId(name + "-mode").setAttribute("aria-pressed", String(name === view));
+  }
+  if (view === "cook") renderCooking();
+  if (view === "shopping") renderShopping();
+  else shoppingPage(false);
+  saveDraft();
+  window.scrollTo(0,0);
+}
+
+function checkStep(id, checked) {
+  commit(next => {
+    if (checked) next.cooking.done[id] = next.cooking.delay;
+    else delete next.cooking.done[id];
+  });
+}
+
+for (const name of ["schedule", "cook", "shopping"]) {
+  byId(name + "-mode").addEventListener("click", () => showView(name));
+}
+byId("back-schedule").addEventListener("click", () => {
+  showView("schedule");
+  byId("cook-mode").focus({preventScroll: true});
+});
+byId("mark-done").addEventListener("click", () => {
+  if (nextStep) checkStep(nextStep.id, true);
+});
+byId("step-list").addEventListener("change", event => {
+  const input = event.target;
+  if (!input.dataset.step) return;
+  checkStep(input.dataset.step, input.checked);
+  byId(input.id)?.focus({preventScroll:true});
+});
+byId("delay-five").addEventListener("click", () => {
+  if (!nextStep) return;
+  commit(next => {
+    next.cooking.delay += 5;
+    next.serve = clock(asMinutes(next.serve) + 5);
+  });
+});
+byId("clear-steps").addEventListener("click", () => {
+  stopClock();
+  commit(next => { next.cooking = {delay: 0, done: {}}; });
+  window.scrollTo(0,0);
+});
+
+// Wall-clock state is transient. A plan never starts an alarm simply by loading.
+let timer = null;
+let pulse = null;
+let sound = null;
+let chimeOn = false;
+
+function clockControls() {
+  const running = !!timer && timer.pausedAt === null;
+  byId("toggle-clock").innerHTML = glyph(running ? "pause" : "play") +
+    "<span>" + (running ? "Pause" : timer ? "Resume" : "Start clock") + "</span>";
+  byId("reset-clock").disabled = !timer;
+  byId("chime").setAttribute("aria-pressed", String(chimeOn));
+  byId("chime").querySelector("span").textContent = chimeOn ? "Chime on" : "Chime off";
+  byId("cook-mode").classList.toggle("running", running);
+}
+
+function ring() {
+  if (!sound || sound.state !== "running") return;
+  const start = sound.currentTime;
+  for (const [offset, hz] of [[0, 660], [.17, 880]]) {
+    const tone = sound.createOscillator();
+    const volume = sound.createGain();
+    tone.frequency.value = hz;
+    const when = start + offset;
+    volume.gain.setValueAtTime(0, when);
+    volume.gain.linearRampToValueAtTime(.085, when + .02);
+    volume.gain.exponentialRampToValueAtTime(.0001, when + .63);
+    tone.connect(volume).connect(sound.destination);
+    tone.start(when);
+    tone.stop(when + .66);
+  }
+}
+
+function stopClock() {
+  clearInterval(pulse);
+  pulse = null;
+  timer = null;
+  byId("clock-label").textContent = "Countdown to next step";
+  byId("countdown").textContent = "";
+  clockControls();
+}
+
+function resetClock() {
+  chimeOn = false;
+  stopClock();
+}
+
+function startClock() {
+  if (!nextStep) return;
+  if (!timer) {
+    const now = new Date();
+    const serve = asMinutes(plan.serve);
+    const tomorrow = serve < now.getHours() * 60 + now.getMinutes();
+    const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + Number(tomorrow));
+    timer = { midnight: date.getTime(), initialServe: serve, initialDelay: plan.cooking.delay, pausedAt: null };
+  }
+  timer.pausedAt = null;
+  timer.remaining = null;
+  clearInterval(pulse);
+  pulse = setInterval(updateClock, 250);
+  clockControls();
+  updateClock();
+}
+
+function updateClock() {
+  if (!timer || !nextStep) return;
+  const paused = timer.pausedAt !== null;
+  const nowMs = paused ? timer.pausedAt : Date.now();
+  const now = new Date(nowMs);
+  // Anchor the serving date once. Midnight and overdue actions cannot silently
+  // move a countdown to the following day. Local calendar math honors DST.
+  const due = new Date(timer.midnight);
+  const shift = plan.cooking.delay - timer.initialDelay;
+  due.setMinutes(timer.initialServe + shift + nextStep.start - asMinutes(plan.serve));
+  const stamp = due.getTime();
+  const delta = stamp - nowMs;
+  const today = due.toDateString() === now.toDateString();
+  const eventKey = nextStep.id + "/" + stamp;
+  if (!paused && chimeOn && timer.key === eventKey && timer.remaining > 0 && delta <= 0) ring();
+  timer.key = eventKey;
+  timer.remaining = delta;
+  const seconds = Math.ceil(Math.abs(delta) / 1000);
+  const text = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60].map(pad).join(":");
+  const label = (paused ? "Paused · " : "") + (delta < 0 ? "Overdue by" : today ? "Next step in" : "Tomorrow in");
+  if (byId("clock-label").textContent !== label) byId("clock-label").textContent = label;
+  if (byId("countdown").textContent !== text) byId("countdown").textContent = text;
+}
+
+function refreshClock() {
+  if (!timer) return;
+  const shifted = timer.initialServe + plan.cooking.delay - timer.initialDelay;
+  if (!nextStep || clock(shifted) !== plan.serve) stopClock();
+  else updateClock();
+}
+
+byId("toggle-clock").addEventListener("click", () => {
+  if (timer && timer.pausedAt === null) {
+    clearInterval(pulse);
+    timer.pausedAt = Date.now();
+    updateClock();
+    clockControls();
+  } else startClock();
+});
+byId("reset-clock").addEventListener("click", stopClock);
+byId("chime").addEventListener("click", async () => {
+  if (!chimeOn) {
+    try {
+      sound ||= new AudioContext();
+      await sound.resume();
+    } catch {
+      byId("chime").querySelector("span").textContent = "Audio unavailable";
+      return;
+    }
+  }
+  chimeOn = !chimeOn;
+  clockControls();
+});
+
+const servingsField = byId("servings");
+let shoppingGroups = [];
+let originals = [];
+let ingredientIndex = 0;
+
+function amountLabel(quantity, unit) {
+  return `<strong>${escapeText(formatAmount(quantity))}</strong> ${escapeText(unitFor(unit, quantity))}`;
+}
+
+function shoppingIds(groups) {
+  const used = new Set(["shop-add-dish", "shop-dish-count"]);
+  return groups.map(group => {
+    const key = folded(group.name + " " + group.unit).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const base = "shop-" + (key || "item");
+    let id = base;
+    for (let n = 2; used.has(id); n++) id = base + "-" + n;
+    used.add(id);
+    return id;
+  });
+}
+
+function renderShopping(keepInput = false) {
+  const groups = shoppingRows(plan);
+  shoppingGroups = groups;
+  const ids = shoppingIds(groups);
+  const bought = new Set(plan.shopping.checked);
+  const count = plan.servings;
+  if (!keepInput) servingsField.value = count;
+  byId("fewer").disabled = count <= 1;
+  byId("more").disabled = count >= 999;
+  byId("item-count").textContent = groups.length + (groups.length === 1 ? " item" : " items");
+  byId("shop-dish-count").textContent = plan.dishes.length + (plan.dishes.length === 1 ? " dish" : " dishes");
+  byId("shopping-status").textContent = bought.size + " of " + groups.length + " checked";
+  const progress = byId("shopping-progress");
+  progress.max = groups.length || 1;
+  progress.value = bought.size;
+  byId("clear-shopping").disabled = bought.size === 0;
+  byId("shopping-empty").hidden = !!groups.length;
+  byId("shopping-empty").textContent = plan.dishes.length ? "Edit a dish to add ingredients." : "Add a dish to start your shopping list.";
+  byId("shopping-rows").innerHTML = groups.map((group, i) => {
+    const checked = bought.has(group.key);
+    const sources = group.sources.map(dish =>
+      `<span style="--item-color:${colors[dish.color]}">${escapeText(dish.name)}</span>`).join("");
+    return `<li><label class="shop-row${checked ? " bought" : ""}">
+      <input type="checkbox" id="${ids[i]}" data-group="${i}" ${checked ? "checked" : ""}>
+      <span class="step-box">${glyph("tick")}</span>
+      <span class="purchase"><b>${escapeText(group.name)}</b><span class="sources">${sources}</span></span>
+      <span class="shop-total">${amountLabel(group.quantity, group.unit)}</span>
+    </label></li>`;
+  }).join("");
+  byId("by-dish").innerHTML = plan.dishes.map(dish => `
+    <article class="recipe">
+      <button type="button" class="recipe-title" id="ingredients-${dish.id}" data-recipe-id="${dish.id}" aria-label="Edit ingredients for ${escapeText(dish.name)}" aria-haspopup="dialog">
+        ${ingredientArt(dish.icon)}<span>${escapeText(dish.name)}</span>${glyph("edit")}
+      </button>
+      ${dish.ingredients.length ? `<ul>${dish.ingredients.map(item => `
+        <li><span>${escapeText(item.name)}</span><span>${amountLabel(amountFor(item, count),item.unit)}</span></li>`).join("")}</ul>` :
+        `<button type="button" data-recipe-id="${dish.id}" class="empty-ingredients">+ Add ingredients</button>`}
+    </article>`).join("");
+}
+
+function shoppingPage(byDish) {
+  byId("shopping-view").classList.toggle("show-recipes", byDish);
+  byId("show-dishes").setAttribute("aria-pressed", String(byDish));
+  byId("show-list").setAttribute("aria-pressed", String(!byDish));
+}
+
+function editorPage(ingredientsOpen) {
+  byId("ingredients-panel").hidden = !ingredientsOpen;
+  byId("timing-panel").hidden = ingredientsOpen;
+  byId("edit-ingredients").setAttribute("aria-pressed", String(ingredientsOpen));
+  byId("edit-timing").setAttribute("aria-pressed", String(!ingredientsOpen));
+  editor.scrollTop = 0;
+}
+
+function ingredientLine(index, item) {
+  const name = item?.name || "";
+  const quantity = item ? formatAmount(amountFor(item, plan.servings), true) : "";
+  const unit = item?.unit || "";
+  return `<div class="ingredient-line" data-row="${index}">
+    <input id="ingredient-name-${index}" aria-label="Ingredient ${index+1} name" maxlength="60" placeholder="Ingredient" value="${escapeText(name)}" autocomplete="off">
+    <input id="ingredient-amount-${index}" aria-label="Ingredient ${index+1} amount" inputmode="decimal" maxlength="24" placeholder="1" value="${escapeText(quantity)}" autocomplete="off">
+    <input id="ingredient-unit-${index}" aria-label="Ingredient ${index+1} unit" maxlength="20" placeholder="Unit" value="${escapeText(unit)}" autocomplete="off">
+    <button type="button" id="remove-ingredient-${index}" title="Remove ingredient" aria-label="Remove ingredient ${index+1}">${glyph("trash")}</button>
+  </div>`;
+}
+
+function setupIngredients(items) {
+  originals = items;
+  ingredientIndex = items.length;
+  byId("ingredient-error").textContent = "";
+  byId("ingredients-for").textContent = "Amounts for " + plan.servings + (plan.servings === 1 ? " serving" : " servings");
+  byId("ingredient-fields").innerHTML = items.map((item,i) => ingredientLine(i,item)).join("");
+  if (!items.length) appendIngredient(false);
+}
+
+function appendIngredient(focus) {
+  const index = ingredientIndex++;
+  byId("ingredient-fields").insertAdjacentHTML("beforeend", ingredientLine(index));
+  if (focus) byId("ingredient-name-" + index).focus();
+}
+
+function collectIngredients() {
+  const result = [];
+  for (const row of byId("ingredient-fields").children) {
+    const [food, amount, unit] = row.querySelectorAll("input");
+    const name = clean(food.value);
+    const original = originals[row.dataset.row];
+    const raw = amount.value.trim();
+    if (!name && !raw && !unit.value.trim()) continue;
+    const same = original && raw === formatAmount(amountFor(original, plan.servings), true);
+    const quantity = same ? original.quantity : readAmount(raw);
+    if (!name || !Number.isFinite(quantity) || quantity <= 0 || quantity > 1e12) {
+      editorPage(true);
+      byId("ingredient-error").textContent = !name ? "Enter the ingredient name." : "Use a positive amount, such as 2, 0.5 or 1/2.";
+      (!name ? food : amount).focus();
+      return null;
+    }
+    result.push({name, quantity, unit: singular(unit.value), servings: same ? original.servings : plan.servings});
+  }
+  return result;
+}
+
+byId("edit-ingredients").addEventListener("click", () => editorPage(true));
+byId("edit-timing").addEventListener("click", () => editorPage(false));
+byId("add-ingredient").addEventListener("click", () => appendIngredient(true));
+byId("ingredient-fields").addEventListener("input", () => { byId("ingredient-error").textContent = ""; });
+byId("ingredient-fields").addEventListener("click", event => {
+  const remove = event.target.closest("button");
+  if (!remove) return;
+  remove.closest(".ingredient-line").remove();
+  byId("ingredient-error").textContent = "";
+  byId("add-ingredient").focus({preventScroll:true});
+});
+byId("by-dish").addEventListener("click", event => {
+  const button = event.target.closest("[data-recipe-id]");
+  if (button) showEditor(button.dataset.recipeId, true);
+});
+byId("shop-add-dish").addEventListener("click", showPicker);
+byId("show-dishes").addEventListener("click", () => shoppingPage(true));
+byId("show-list").addEventListener("click", () => shoppingPage(false));
+byId("shopping-back").addEventListener("click", () => {
+  showView("schedule");
+  byId("schedule-mode").focus({preventScroll: true});
+});
+byId("shopping-rows").addEventListener("change", event => {
+  const box = event.target;
+  const key = shoppingGroups[box.dataset.group].key;
+  commit(next => {
+    const checked = new Set(next.shopping.checked);
+    if (box.checked) checked.add(key);
+    else checked.delete(key);
+    next.shopping.checked = [...checked];
+  });
+  byId(box.id)?.focus({preventScroll: true});
+});
+byId("clear-shopping").addEventListener("click", () => commit(next => { next.shopping.checked = []; }));
+
+servingsField.addEventListener("focus", () => {
+  beforeEdit = copy(plan);
+  servingsField.select();
+});
+servingsField.addEventListener("input", () => {
+  const count = servingsField.valueAsNumber;
+  if (!validServings(count)) return;
+  plan.servings = count;
+  renderShopping(true);
+  historyState();
+});
+servingsField.addEventListener("blur", () => {
+  if (!validServings(servingsField.valueAsNumber)) {
+    plan.servings = beforeEdit?.servings ?? plan.servings;
+    renderShopping();
+  }
+  servingsField.value = plan.servings;
+  finishEdit();
+});
+servingsField.addEventListener("keydown", event => {
+  if (event.key === "Escape") servingsField.value = "";
+  if (event.key === "Enter" || event.key === "Escape") servingsField.blur();
+});
+byId("more").addEventListener("click", () => commit(next => { next.servings += 1; }));
+byId("fewer").addEventListener("click", () => commit(next => { next.servings -= 1; }));
+
+const library = byId("library");
+const draftKey = "simmerquay.current.v1";
+const libraryKey = "simmerquay.menus.v1";
+const fixedIds = new Set([...document.querySelectorAll("[id]")].map(node => node.id));
+let canAutosave = false;
+let draftSaved = false;
+let lastWrite = "";
+let savedMenus = [];
+let deleteIndex = null;
+
+function isRecord(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+// Reject malformed files rather than silently accepting a partial menu.
+// The public load() API separately migrates plans from earlier versions.
+function sameData(a, b) {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== "object" || typeof b !== "object" || Array.isArray(a) !== Array.isArray(b)) return false;
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length && keys.every(key => Object.hasOwn(b,key) && sameData(a[key], b[key]));
+}
+
+function verifiedMenu(source) {
+  if (!isRecord(source) || source.version !== example.version || !Array.isArray(source.dishes) ||
+      !isRecord(source.cooking) || !isRecord(source.cooking.done) || !isRecord(source.shopping)) throw new TypeError("Invalid menu.");
+  for (const dish of source.dishes) {
+    if (!isRecord(dish) || typeof dish.id !== "string" ||
+        ["dish-", "edit-", "resource-", "bar-", "start-", "duration-", "ingredients-"].some(prefix => fixedIds.has(prefix + dish.id))) {
+      throw new TypeError("Invalid dish identifier.");
+    }
+  }
+  const normalized = readPlan(source);
+  if (!sameData(source, normalized)) throw new TypeError("Invalid menu values.");
+  return normalized;
+}
+
+function readLibrary() {
+  const values = JSON.parse(localStorage.getItem(libraryKey) ?? "[]");
+  if (!Array.isArray(values)) throw new TypeError("Invalid library.");
+  return values.map(verifiedMenu);
+}
+
+function showStorageStatus() {
+  const warning = byId("storage-warning");
+  warning.hidden = draftSaved;
+  warning.textContent = draftSaved ? "" : "Autosave is unavailable. Use Menus to download a copy of this plan.";
+  byId("save-state").innerHTML = draftSaved
+    ? glyph("check") + "Current plan autosaved in this browser."
+    : glyph("warning") + "Not autosaved. Download a file to keep this plan.";
+  byId("save-state").classList.toggle("unsaved", !draftSaved);
+}
+
+function saveDraft() {
+  if (!canAutosave) return;
+  try {
+    const snapshot = JSON.stringify({ plan, view: currentView });
+    if (draftSaved && snapshot === lastWrite) return;
+    localStorage.setItem(draftKey, snapshot);
+    lastWrite = snapshot;
+    draftSaved = true;
+  } catch {
+    draftSaved = false;
+  }
+  showStorageStatus();
+}
+
+function restoreWorking() {
+  let saved = null;
+  try {
+    const raw = localStorage.getItem(draftKey);
+    if (raw !== null) {
+      const current = JSON.parse(raw);
+      saved = { plan: verifiedMenu(current.plan), view: current.view };
+    }
+  } catch {
+    // Opening the file still works if browser storage is disabled.
+  }
+  setPlan(saved?.plan || example);
+  if (saved && ["cook", "shopping"].includes(saved.view)) showView(saved.view);
+  canAutosave = true;
+  saveDraft();
+}
+
+function titlePlan() {
+  const heading = byId("page-title");
+  heading.textContent = plan.name || "Dinner planner";
+  heading.title = plan.name;
+  heading.classList.toggle("named", !!plan.name);
+  document.title = "Simmerquay · " + (plan.name || "Dinner planner");
+}
+
+function message(text, error = false) {
+  const region = byId("library-message");
+  region.hidden = !text;
+  region.textContent = text;
+  region.classList.toggle("problem", error);
+}
+
+function updateSaveLabel() {
+  const exists = savedMenus.some(item => folded(item.name) === folded(byId("menu-name").value));
+  byId("save-menu").querySelector("span").textContent = exists ? "Update menu" : "Save menu";
+}
+
+function drawLibrary() {
+  updateSaveLabel();
+  byId("saved-menus").innerHTML = savedMenus.length ? savedMenus.map((item, index) => {
+    const name = escapeText(item.name);
+    const count = item.dishes.length;
+    const icons = item.dishes.slice(0,3).map(d => ingredientArt(d.icon)).join("") || ingredientArt("dish");
+    const detail = count + (count === 1 ? " dish" : " dishes") + " · " + item.servings +
+      (item.servings === 1 ? " serving" : " servings") + " · " + item.serve;
+    return `<div class="saved-row" data-index="${index}">
+      <div class="mini-menu" aria-hidden="true">${icons}</div>
+      <div class="saved-info"><b>${name}</b><span>${deleteIndex === index ? "Delete this saved copy?" : detail}</span></div>
+      <div class="saved-actions">
+        ${deleteIndex === index ? `
+          <button type="button" class="dismiss" data-action="cancel">Cancel</button>
+          <button type="button" class="remove" data-action="delete" id="confirm-delete">Delete</button>` : `
+          <button type="button" class="open-menu" data-action="open" id="open-menu-${index}" aria-label="Open ${name}">Open</button>
+          <button type="button" class="remove-icon" data-action="ask" id="delete-menu-${index}" aria-label="Delete ${name}" title="Delete saved menu">${glyph("trash")}</button>`}
+      </div>
+    </div>`;
+  }).join("") : '<p class="no-menus">Save this plan under a name to use it again later.</p>';
+}
+
+function openLibrary() {
+  blurInputs();
+  message("");
+  deleteIndex = null;
+  byId("menu-name").value = plan.name;
+  byId("save-menu").disabled = false;
+  try {
+    savedMenus = readLibrary();
+    drawLibrary();
+  } catch {
+    savedMenus = [];
+    byId("saved-menus").textContent = "The menu library is unavailable in this browser.";
+    byId("save-menu").disabled = true;
+  }
+  showStorageStatus();
+  library.showModal();
+  library.scrollTop = 0;
+}
+
+function showMenu(next) {
+  library.close();
+  resetClock();
+  showView("schedule");
+  commit(active => Object.assign(active, copy(next)));
+}
+
+function storeLibrary(next) {
+  try {
+    if (!sameData(readLibrary(), savedMenus)) {
+      savedMenus = readLibrary();
+      deleteIndex = null;
+      drawLibrary();
+      message("Saved menus changed in another tab. Check the refreshed list and try again.", true);
+      return false;
+    }
+    localStorage.setItem(libraryKey, JSON.stringify(next));
+  } catch {
+    message("Couldn’t update saved menus. Download a file to keep a copy.", true);
+    return false;
+  }
+  savedMenus = next;
+  deleteIndex = null;
+  drawLibrary();
+  return true;
+}
+
+byId("menus").addEventListener("click", openLibrary);
+byId("close-library").addEventListener("click", () => library.close());
+byId("menu-name").addEventListener("input", () => {
+  message("");
+  updateSaveLabel();
+});
+byId("save-form").addEventListener("submit", event => {
+  event.preventDefault();
+  const field = byId("menu-name");
+  const name = clean(field.value);
+  if (!name) {
+    message("Enter a name to save this menu.", true);
+    field.focus();
+    return;
+  }
+  const menu = { ...copy(plan), name };
+  const rest = savedMenus.filter(other => folded(other.name) !== folded(name));
+  if (!storeLibrary([menu, ...rest])) return;
+  field.value = name;
+  plan.name = name;
+  titlePlan();
+  saveDraft();
+  message("Saved “" + name + "” with " + plan.servings + (plan.servings === 1 ? " serving." : " servings."));
+  byId("saved-menus").scrollTop = 0;
+});
+
+byId("saved-menus").addEventListener("click", event => {
+  const button = event.target.closest("[data-action]");
+  if (!button) return;
+  const index = Number(button.closest(".saved-row").dataset.index);
+  const item = savedMenus[index];
+  message("");
+  if (button.dataset.action === "open") return showMenu(item);
+  if (button.dataset.action === "delete" && index === deleteIndex) {
+    if (storeLibrary(savedMenus.filter((_,i) => i !== index))) message("Deleted the saved copy of “" + item.name + "”.");
+    return;
+  }
+  deleteIndex = button.dataset.action === "ask" ? index : null;
+  drawLibrary();
+  (deleteIndex === null ? byId("delete-menu-" + index) : library.querySelector(".dismiss"))?.focus();
+});
+
+byId("new-menu").addEventListener("click", () => showMenu({ ...example, dishes: [] }));
+byId("example-menu").addEventListener("click", () => showMenu(example));
+byId("download-menu").addEventListener("click", () => {
+  const name = clean(byId("menu-name").value) || plan.name;
+  const project = { format: "Simmerquay", version: 1, plan: { ...plan, name } };
+  const file = new Blob([JSON.stringify(project, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(file);
+  const link = document.createElement("a");
+  link.download = "Simmerquay-" + (name || "Dinner").replace(/[^\p{L}\p{N}-]+/gu, "-") + ".json";
+  link.href = url;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+});
+
+byId("import-menu").addEventListener("click", () => byId("menu-file").click());
+byId("menu-file").addEventListener("change", async event => {
+  const file = event.target.files[0];
+  event.target.value = "";
+  if (!file) return;
+  let imported;
+  try {
+    if (file.size > 8 * 1024 * 1024) throw new RangeError();
+    const project = JSON.parse((await file.text()).replace(/^\uFEFF/, ""));
+    if (project?.format !== "Simmerquay" || project.version !== 1) throw new TypeError();
+    imported = verifiedMenu(project.plan);
+  } catch {
+    message("Couldn’t open this file. Choose a valid Simmerquay JSON file up to 8 MB. Your menu is unchanged.", true);
+    return;
+  }
+  if (library.open) showMenu(imported);
+});
+
+window.addEventListener("pagehide", saveDraft);
+document.addEventListener("visibilitychange", () => { if (document.hidden) saveDraft(); });
+
+let printReturnY = 0;
+const printScope = byId("print-scope");
+
+function pageHeading(title, caption) {
+  return `<header class="paper-header">
+    <div><div class="paper-brand">Simmerquay</div><h1>${title}</h1></div>
+    <div class="paper-meta"><b>${escapeText(plan.name || "Dinner plan")}</b>
+      <span>${caption}</span><span>${plan.servings} ${plan.servings === 1 ? "serving" : "servings"} · Serve at ${plan.serve}</span>
+    </div>
+  </header>`;
+}
+function box(checked) {
+  return `<i class="paper-box ${checked ? "ticked" : ""}">${checked ? glyph("tick") : ""}</i>`;
+}
+
+function paperSchedule() {
+  const times = schedule(plan);
+  const scale = scaleFor(times);
+  const tasks = cookingSteps(plan);
+  const notices = doubleBookings(times.rows.map(d => reservation(d,times.serve)).filter(Boolean));
+  const warnings = notices.map(clash =>
+    `<p class="paper-warn">${clash.a.dish.resource} double booked · ${phaseRange(clash)} · ${escapeText(clash.a.dish.name)} and ${escapeText(clash.b.dish.name)}</p>`
+  ).join("");
+  const heading = pageHeading("Cooking timeline", duration(times.span) + " total");
+  if (!tasks.length) return `<article class="sheet">${heading}<p>No dishes in this menu.</p></article>`;
+  const ticks = scale.ticks.map((time,i) =>
+    `<span class="paper-tick" style="left:${pct(i / 6 * 100)}">${clock(time)}${time < 0 || time >= DAY ?
+      `<sup>${time < 0 ? "" : "+"}${Math.floor(time/DAY)}d</sup>` : ""}</span>`).join("");
+  const rows = times.rows.map(d => {
+    const left = scale.percent(d.start);
+    return `<div class="paper-track">
+      <div class="paper-dish"><b>${escapeText(d.name)}</b><span>${clock(d.start)}${daySuffix(d.start)}${d.resource !== "None" && d.cook ? " · " + d.resource : ""}</span></div>
+      <div class="paper-axis"><div class="paper-bar${d.parts.some(p => p.lag) ? " shifted" : ""}" style="left:${pct(left)};width:${pct(scale.percent(times.serve)-left)};--color:${colors[d.color]}">${segments(d,times.serve)}</div></div>
+    </div>`;
+  }).join("");
+  const steps = tasks.map(step => `<tr>
+    <td>${box(step.checked)}</td>
+    <td>${timeLabel(step.start)}</td>
+    <td>${escapeText(step.title)}</td>
+    <td>${step.appliance || ""}</td>
+    <td>${step.minutes ? duration(step.minutes) : ""}</td>
+  </tr>`).join("");
+  const notes = plan.dishes.filter(d => d.notes.trim()).map(d => `<p><b>${escapeText(d.name)}</b> · ${escapeText(d.notes)}</p>`).join("");
+  return `<article class="sheet">
+    ${heading}${warnings}
+    <div class="paper-chart" style="--target:${pct(scale.percent(times.serve))}">
+      <div class="paper-key">
+        <span><i class="swatch prep"></i>Prep</span><span><i class="swatch cook"></i>Cooking</span>
+        <span><i class="swatch rest"></i>Rest</span><span><i class="swatch hold"></i>Hold</span>
+        ${plan.cooking.delay ? '<span><i class="swatch wait"></i>Delay</span>' : ""}
+      </div>
+      <div class="paper-track axis-head"><b>Dish &amp; start</b><div class="paper-scale">${ticks}</div></div>
+      ${rows}
+    </div>
+    <h2>Cooking checklist</h2>
+    <table class="paper-steps"><thead><tr><th></th><th>Time</th><th>Step</th><th>Appliance</th><th>Duration</th></tr></thead><tbody>${steps}</tbody></table>
+    ${notes ? '<div class="paper-notes"><h2>Notes</h2>' + notes + '</div>' : ""}
+  </article>`;
+}
+
+function paperShopping() {
+  const groups = shoppingRows(plan);
+  const checked = new Set(plan.shopping.checked);
+  const rows = groups.map(group => `<tr>
+    <td>${box(checked.has(group.key))}</td>
+    <td><b>${escapeText(group.name)}</b></td>
+    <td>${group.sources.map(d => escapeText(d.name)).join(", ")}</td>
+    <td>${amountLabel(group.quantity, group.unit)}</td>
+  </tr>`).join("");
+  return `<article class="sheet">
+    ${pageHeading("Shopping list", checked.size + " of " + groups.length + " checked")}
+    ${rows ? `<table class="paper-items"><thead><tr><th></th><th>Ingredient</th><th>For</th><th>Amount</th></tr></thead><tbody>${rows}</tbody></table>` : "<p>No ingredients in this menu.</p>"}
+  </article>`;
+}
+
+function preparePrint() {
+  const scope = document.body.classList.contains("previewing") ? printScope.value : "both";
+  byId("sheets").innerHTML = (scope === "shopping" ? "" : paperSchedule()) + (scope === "schedule" ? "" : paperShopping());
+}
+
+function openPreview() {
+  library.close();
+  blurInputs();
+  printReturnY = window.scrollY;
+  printScope.value = "both";
+  document.body.classList.add("previewing");
+  preparePrint();
+  byId("close-preview").focus({preventScroll:true});
+  window.scrollTo(0,0);
+}
+
+function closePreview() {
+  if (!document.body.classList.contains("previewing")) return;
+  document.body.classList.remove("previewing");
+  byId("sheets").replaceChildren();
+  window.scrollTo(0, printReturnY);
+  (byId("print-menu").offsetWidth ? byId("print-menu") : byId("menus")).focus({preventScroll:true});
+}
+
+byId("print-menu").addEventListener("click", openPreview);
+byId("menu-print").addEventListener("click", openPreview);
+byId("close-preview").addEventListener("click", closePreview);
+byId("print-now").addEventListener("click", () => window.print());
+printScope.addEventListener("change", () => { preparePrint(); window.scrollTo(0,0); });
+window.addEventListener("beforeprint", preparePrint);
+window.addEventListener("afterprint", () => {
+  if (!document.body.classList.contains("previewing")) byId("sheets").replaceChildren();
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") closePreview();
+});
+
+let plan = copy(example);
+const serveField = byId("serve-time");
+const alertText = byId("time-error");
+const past = [];
+const future = [];
+let beforeEdit = null;
+
+function clearError() {
+  serveField.removeAttribute("aria-invalid");
+  alertText.textContent = "";
+}
+
+function dirty(previous) {
+  return previous && JSON.stringify(previous) !== JSON.stringify(plan);
+}
+
+function historyState() {
+  byId("undo").disabled = !past.length && !dirty(beforeEdit);
+  byId("redo").disabled = !future.length || !!dirty(beforeEdit);
+}
+
+function remember(previous) {
+  if (dirty(previous)) {
+    past.push(previous);
+    if (past.length > 100) past.shift();
+    future.length = 0;
+  }
+  historyState();
+}
+
+function render() {
+  clearError();
+  titlePlan();
+  serveField.value = plan.serve;
+  buildRows(plan.dishes);
+  bindDurations();
+  draw(plan);
+  renderCooking();
+  renderShopping();
+  historyState();
+  saveDraft();
+}
+
+function commit(change, highlight) {
+  const previous = plan;
+  plan = copy(previous);
+  change(plan);
+  pruneChecks(plan);
+  pruneShopping(plan);
+  remember(previous);
+  render();
+  if (highlight) {
+    if (currentView === "shopping") {
+      const source = byId("ingredients-" + highlight);
+      if (source.offsetWidth) {
+        source.focus({preventScroll:true});
+        source.scrollIntoView({block:"nearest"});
+      }
+      return;
+    }
+    const row = byId("dish-" + highlight);
+    byId("edit-" + highlight).focus({ preventScroll: true });
+    row.scrollIntoView({ block: "nearest", inline: "nearest" });
+    row.classList.add("updated");
+  }
+}
+
+function finishEdit() {
+  const original = beforeEdit;
+  beforeEdit = null;
+  pruneChecks(plan);
+  renderCooking();
+  remember(original);
+  saveDraft();
+}
+
+function blurInputs() {
+  if (document.activeElement?.matches("main input")) document.activeElement.blur();
+}
+
+function travel(from, to) {
+  blurInputs();
+  if (!from.length) return;
+  to.push(plan);
+  plan = from.pop();
+  render();
+}
+
+function setPlan(value) {
+  const next = readPlan(value);
+  library.close();
+  closePreview();
+  editor.close();
+  picker.close();
+  blurInputs();
+  past.length = future.length = 0;
+  beforeEdit = null;
+  plan = next;
+  resetClock();
+  showView("schedule");
+  render();
+}
+
+function reset() {
+  setPlan(example);
+  window.scrollTo(0, 0);
+}
+
+function changeTarget(minutes) {
+  clearError();
+  if (plan.serve === clock(minutes)) return;
+  plan.serve = clock(minutes);
+  draw(plan);
+  historyState();
+}
+
+function adjust(minutes) {
+  if (beforeEdit) {
+    changeTarget(asMinutes(plan.serve) + minutes);
+    serveField.value = plan.serve;
+  } else {
+    commit(next => { next.serve = clock(asMinutes(next.serve) + minutes); });
+  }
+}
+
+function bindDurations() {
+  for (const dish of plan.dishes) {
+    const field = byId("duration-" + dish.id);
+    const fixed = dish.prep + dish.rest;
+    const valid = () => validDuration(field.valueAsNumber) && field.valueAsNumber >= fixed;
+    let original;
+    field.addEventListener("focus", () => {
+      original = dish.minutes;
+      beforeEdit = copy(plan);
+      field.select();
+    });
+    field.addEventListener("input", () => {
+      if (!valid()) return;
+      dish.minutes = field.valueAsNumber;
+      dish.cook = dish.minutes - fixed;
+      draw(plan);
+      historyState();
+    });
+    field.addEventListener("blur", () => {
+      if (!valid()) {
+        dish.minutes = original;
+        dish.cook = original - fixed;
+        draw(plan);
+      }
+      field.value = dish.minutes;
+      finishEdit();
+    });
+    field.addEventListener("keydown", event => {
+      if (event.key === "Escape") {
+        field.value = "";
+        field.blur();
+      }
+      if (event.key === "Enter") {
+        if (valid()) field.blur();
+        else byId("changes").textContent = "Enter " + field.min + " to " + MAX_MINUTES + " whole minutes.";
+      }
+    });
+  }
+}
+
+let originalTime;
+serveField.addEventListener("focus", () => {
+  beforeEdit = copy(plan);
+  originalTime = plan.serve;
+  clearError();
+  serveField.select();
+});
+serveField.addEventListener("input", () => {
+  clearError();
+  const raw = serveField.value;
+  if (raw.length < 4) return;
+  const time = asMinutes(raw);
+  if (time !== null) changeTarget(time);
+});
+serveField.addEventListener("blur", () => {
+  const time = asMinutes(serveField.value);
+  if (time !== null) {
+    changeTarget(time);
+  } else {
+    if (originalTime) changeTarget(asMinutes(originalTime));
+    serveField.setAttribute("aria-invalid", "true");
+    alertText.textContent = "Use 00:00 to 23:59. Kept " + plan.serve + ".";
+  }
+  serveField.value = plan.serve;
+  finishEdit();
+});
+serveField.addEventListener("keydown", event => {
+  if (event.key === "Escape") {
+    serveField.value = originalTime;
+    serveField.blur();
+  }
+  if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+    event.preventDefault();
+    adjust((event.key === "ArrowUp" ? 1 : -1) * (event.shiftKey ? 15 : 1));
+    serveField.select();
+  }
+  if (event.key === "Enter") serveField.blur();
+});
+byId("earlier").addEventListener("click", () => adjust(-15));
+byId("later").addEventListener("click", () => adjust(15));
+byId("undo").addEventListener("click", () => travel(past, future));
+byId("redo").addEventListener("click", () => travel(future, past));
+byId("reset").addEventListener("click", () => {
+  blurInputs();
+  resetClock();
+  showView("schedule");
+  commit(next => Object.assign(next, copy(example)));
+  window.scrollTo(0, 0);
+});
+document.addEventListener("keydown", event => {
+  if (picker.open || editor.open || library.open || document.body.classList.contains("previewing") ||
+      event.target.matches("input:not([type=checkbox]),textarea") ||
+      !(event.ctrlKey || event.metaKey) || event.altKey) return;
+  const key = event.key.toLowerCase();
+  if (key !== "z" && key !== "y") return;
+  event.preventDefault();
+  if (event.shiftKey || key === "y") travel(future, past);
+  else travel(past, future);
+});
+
+window.planner = { get: () => copy(plan), load: setPlan, reset };
+restoreWorking();
+
+  })();
+  </script>
+</body>
+</html>
